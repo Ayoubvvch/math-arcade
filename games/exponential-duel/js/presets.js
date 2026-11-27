@@ -1,9 +1,6 @@
 /**
- * Exponential Duel — Matchup Presets & Mathematical Rule Evaluators
- * Default preset faithfully reproduces the iconic Underdog ladder:
- *   Left Lane : ×3 balls on wall break, starts with 1 ball
- *   Right Lane: +2 balls on wall break, starts with 12 balls
- *   8-Wall Ladder: 29, 43, 62, 91, 132, 192, 278, 403
+ * Exponential Duel — Matchup Presets & KaTeX Mathematical Formatters
+ * All mathematical expressions use explicit LaTeX delimiters for MathKaTeX.
  */
 
 export const LANE_COLORS = {
@@ -57,9 +54,9 @@ export const LANE_COLORS = {
 export const PRESETS = [
   {
     id: 'underdog-classic',
-    name: 'Underdog Classic (×3 vs +2)',
+    name: 'Underdog Classic ($\\times 3$ vs $+2$)',
     badge: 'UNDERDOG',
-    subtitle: 'one lane starts with almost nothing',
+    subtitleMixed: 'UNDERDOG $\\bullet$ one lane starts with $u_0 = 1$ vs $v_0 = 12$',
     walls: [29, 43, 62, 91, 132, 192, 278, 403],
     left: {
       ruleType: 'mul',
@@ -73,13 +70,13 @@ export const PRESETS = [
       startBalls: 12,
       colorKey: 'green',
     },
-    note: 'في هذا السباق الكلاسيكي، يبدأ المسار الأخضر متقدماً بـ 12 كرة (+2 كل جدار)، بينما يبدأ المسار البنفسجي بكرة واحدة تتضاعف ×3 — نهاية متقاربة بأجزاء من الثانية!',
+    note: 'في هذا السباق الكلاسيكي، يبدأ المسار الأخضر متقدماً بـ $v_0 = 12$ كرة ($+2$ كل جدار)، بينما يبدأ المسار البنفسجي بـ $u_0 = 1$ ويتضاعف $\\times 3$ — نهاية متقاربة بأجزاء من الثانية!',
   },
   {
     id: 'exponential-overtake',
-    name: 'Exponential Avalanche (9 Walls)',
+    name: 'Exponential Avalanche ($9$ Walls)',
     badge: 'AVALANCHE',
-    subtitle: 'watch 3^n crush linear +3 on wall 9',
+    subtitleMixed: 'AVALANCHE $\\bullet$ watch $3^n$ crush $+3$ on wall $9$',
     walls: [29, 43, 62, 91, 132, 192, 278, 403, 585],
     left: {
       ruleType: 'mul',
@@ -93,13 +90,13 @@ export const PRESETS = [
       startBalls: 14,
       colorKey: 'green',
     },
-    note: 'إضافة جدار تاسع (585) تكفي لتتفوق المتتالية الهندسية u_n = 3^n على المتتالية الحسابية رغم البداية بـ 14 كرة.',
+    note: 'إضافة جدار تاسع ($H_9 = 585$) تكفي لتتفوق المتتالية الهندسية $u_n = 3^n$ على المتتالية الحسابية $v_n = 14 + 3n$.',
   },
   {
     id: 'doubling-vs-plus5',
-    name: 'Doubling Duel (×2 vs +5)',
-    badge: '×2 vs +5',
-    subtitle: 'powers of 2 against heavy linear head start',
+    name: 'Doubling Duel ($\\times 2$ vs $+5$)',
+    badge: '$\\times 2$ vs $+5$',
+    subtitleMixed: 'DOUBLING $\\bullet$ $u_n = 2^n$ against $v_n = 15 + 5n$',
     walls: [24, 38, 60, 95, 150, 235, 370, 580],
     left: {
       ruleType: 'mul',
@@ -113,13 +110,13 @@ export const PRESETS = [
       startBalls: 15,
       colorKey: 'amber',
     },
-    note: 'مقارنة بين التضاعف الثنائي u_n = 2^n والنمو الحسابي السريع v_n = 15 + 5n.',
+    note: 'مقارنة بين التضاعف الثنائي $u_n = 2^n$ والنمو الحسابي السريع $v_n = 15 + 5n$.',
   },
   {
     id: 'fibonacci-vs-squares',
-    name: 'Fibonacci Surge vs +4 Linear',
+    name: 'Fibonacci Surge vs $+4$ Linear',
     badge: 'FIBONACCI',
-    subtitle: 'golden ratio growth φ^n vs steady +4',
+    subtitleMixed: 'FIBONACCI $\\bullet$ $\\varphi^n$ growth vs steady $+4$',
     walls: [25, 40, 65, 105, 170, 275, 445, 720],
     left: {
       ruleType: 'fib',
@@ -133,33 +130,50 @@ export const PRESETS = [
       startBalls: 10,
       colorKey: 'green',
     },
-    note: 'تتزايد الكرات في اليسار وفق متتالية فيبوناتشي (مجموع الحدين السابقين)، بمعدل تقارب نحو النسبة الذهبية φ ≈ 1.618.',
+    note: 'تتزايد الكرات في اليسار وفق متتالية فيبوناتشي $F_{n+1} = F_n + F_{n-1}$ بمعدل تقارب نحو النسبة الذهبية $\\varphi \\approx 1.618$.',
   },
 ];
 
-export function formatRuleTitle(laneCfg) {
-  if (laneCfg.ruleType === 'mul') return `×${laneCfg.value} BALLS`;
-  if (laneCfg.ruleType === 'add') return `+${laneCfg.value} BALLS`;
-  if (laneCfg.ruleType === 'fib') return `FIBONACCI`;
-  return `+${laneCfg.value} BALLS`;
+export function formatRuleMixed(laneCfg) {
+  if (laneCfg.ruleType === 'mul') return `$\\times ${laneCfg.value}$ BALLS`;
+  if (laneCfg.ruleType === 'add') return `$+${laneCfg.value}$ BALLS`;
+  if (laneCfg.ruleType === 'fib') return `$F_{n+1}$ BALLS`;
+  return `$+${laneCfg.value}$ BALLS`;
 }
 
-export function formatStartSubtitle(startBalls) {
-  return startBalls === 1 ? 'starts with 1 ball' : `starts with ${startBalls} balls`;
+export function formatStartMixed(laneCfg, symbol = 'u') {
+  const n0 = laneCfg.startBalls;
+  return n0 === 1 ? `starts with $${symbol}_0 = 1$ ball` : `starts with $${symbol}_0 = ${n0}$ balls`;
 }
 
-export function formatRuleLatex(laneCfg) {
+export function formatRuleLatex(laneCfg, symbol = 'u') {
   const u0 = laneCfg.startBalls;
   if (laneCfg.ruleType === 'mul') {
-    return u0 === 1 ? `u_n = ${laneCfg.value}^n` : `u_n = ${u0}\\cdot ${laneCfg.value}^n`;
+    return u0 === 1 ? `${symbol}_n = ${laneCfg.value}^n` : `${symbol}_n = ${u0}\\cdot ${laneCfg.value}^n`;
   }
   if (laneCfg.ruleType === 'add') {
-    return `v_n = ${u0} + ${laneCfg.value}n`;
+    return `${symbol}_n = ${u0} + ${laneCfg.value}n`;
   }
   if (laneCfg.ruleType === 'fib') {
     return `F_{n+1} = F_n + F_{n-1}`;
   }
-  return `u_n`;
+  return `${symbol}_n`;
+}
+
+export function formatMatchupShortMixed(cfg) {
+  const l =
+    cfg.left.ruleType === 'mul'
+      ? `$\\times ${cfg.left.value}$`
+      : cfg.left.ruleType === 'fib'
+      ? '$F_n$'
+      : `$+${cfg.left.value}$`;
+  const r =
+    cfg.right.ruleType === 'mul'
+      ? `$\\times ${cfg.right.value}$`
+      : cfg.right.ruleType === 'fib'
+      ? '$F_n$'
+      : `$+${cfg.right.value}$`;
+  return `${l} vs ${r}`;
 }
 
 export function computeNextBallCount(currentCount, prevCount, laneCfg) {
@@ -170,9 +184,7 @@ export function computeNextBallCount(currentCount, prevCount, laneCfg) {
     return Math.max(1, currentCount + laneCfg.value);
   }
   if (laneCfg.ruleType === 'fib') {
-    // Fibonacci-like step: 1 -> 2 -> 3 -> 5 -> 8 -> 13 -> 21 -> 34 -> 55...
-    const next = currentCount === 1 && prevCount <= 1 ? 2 : currentCount + Math.max(1, prevCount);
-    return next;
+    return currentCount === 1 && prevCount <= 1 ? 2 : currentCount + Math.max(1, prevCount);
   }
   return currentCount + 1;
 }

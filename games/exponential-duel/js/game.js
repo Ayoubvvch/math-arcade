@@ -1,16 +1,21 @@
 /**
- * Exponential Duel — Main Controller (UI, KaTeX, Keyboard & DualSense Gamepad)
+ * Exponential Duel — Main Controller
+ * Full DualSense / Xbox / Keyboard Navigation, Pause Menu (Options/Start/Esc),
+ * Rule Lab Controller Editing, and 100% KaTeX Mathematical Typesetting.
  */
 
 import { gamepad } from '../../../shared/gamepad.js';
 import {
   PRESETS,
   LANE_COLORS,
+  formatRuleMixed,
+  formatStartMixed,
   formatRuleLatex,
+  formatMatchupShortMixed,
   generateWallLadder,
 } from './presets.js';
 import { DuelAudio } from './audio.js';
-import { DuelSimulation } from './simulation.js';
+import { DuelSimulation, LOGICAL_W, LOGICAL_H } from './simulation.js';
 
 class ExponentialDuelApp {
   constructor() {
@@ -21,6 +26,15 @@ class ExponentialDuelApp {
     this.speedOptions = [1, 1.5, 2];
     this.speedIndex = 0;
     this.activeConfig = { ...PRESETS[0] };
+
+    this.pausedByMenu = false;
+    this.pauseFocusIdx = 0;
+    this.labFocusIdx = 0;
+    this.lastClockSlot = -1;
+
+    // Directional repeat state for controller
+    this.lastDir = null;
+    this.nextDirAt = 0;
 
     // DOM references
     this.btnStartPause = document.getElementById('btnStartPause');
@@ -35,8 +49,16 @@ class ExponentialDuelApp {
     this.btnCustomize = document.getElementById('btnCustomize');
     this.btnAudio = document.getElementById('btnAudio');
     this.audioIcon = document.getElementById('audioIcon');
+    this.btnPauseMenu = document.getElementById('btnPauseMenu');
     this.gpStatus = document.getElementById('gpStatus');
     this.gpLabel = document.getElementById('gpLabel');
+
+    this.arenaHeaderOverlay = document.getElementById('arenaHeaderOverlay');
+    this.arenaTopBanner = document.getElementById('arenaTopBanner');
+    this.leftLaneTitle = document.getElementById('leftLaneTitle');
+    this.leftLaneSub = document.getElementById('leftLaneSub');
+    this.rightLaneTitle = document.getElementById('rightLaneTitle');
+    this.rightLaneSub = document.getElementById('rightLaneSub');
 
     this.leftSwatch = document.getElementById('leftSwatch');
     this.rightSwatch = document.getElementById('rightSwatch');
@@ -46,6 +68,13 @@ class ExponentialDuelApp {
     this.rightFormula = document.getElementById('rightFormula');
     this.raceClock = document.getElementById('raceClock');
     this.insightBanner = document.getElementById('insightBanner');
+
+    this.pauseModal = document.getElementById('pauseModal');
+    this.pauseSubtitle = document.getElementById('pauseSubtitle');
+    this.pauseResumeLabel = document.getElementById('pauseResumeLabel');
+    this.pausePresetLabel = document.getElementById('pausePresetLabel');
+    this.pauseSpeedLabel = document.getElementById('pauseSpeedLabel');
+    this.pauseAudioLabel = document.getElementById('pauseAudioLabel');
 
     this.labModal = document.getElementById('labModal');
     this.presetGrid = document.getElementById('presetGrid');
@@ -59,14 +88,18 @@ class ExponentialDuelApp {
         this.showInsight(winnerLane);
       },
       onStateChange: (state) => this.syncStateUI(state),
+      onResize: (cssW, cssH) => this.syncOverlayBox(cssW, cssH),
     });
 
     this.init();
   }
 
   init() {
+    window.MathKaTeX?.scanPage?.(document);
     this.renderPresetCards();
     this.applyPreset(0, false);
+    this.syncSpeedUI();
+    this.syncOverlayBox(this.sim.cssWidth, this.sim.cssHeight);
     this.bindEvents();
     this.initGamepad();
 
@@ -77,7 +110,7 @@ class ExponentialDuelApp {
       const dt = Math.max(0, (now - last) / 1000);
       last = now;
 
-      this.pollGamepad();
+      this.pollGamepad(now);
       this.sim.update(dt);
       this.sim.render();
       this.updateTelemetry();
@@ -85,6 +118,30 @@ class ExponentialDuelApp {
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
+  }
+
+  syncOverlayBox(cssW, cssH) {
+    if (!this.arenaHeaderOverlay) return;
+    this.arenaHeaderOverlay.style.width = `${cssW || LOGICAL_W}px`;
+    this.arenaHeaderOverlay.style.height = `${cssH || LOGICAL_H}px`;
+  }
+
+  renderKaTeX(el, latex) {
+    if (!el) return;
+    if (window.MathKaTeX?.renderLatex) {
+      window.MathKaTeX.renderLatex(el, latex, false);
+    } else {
+      el.textContent = latex;
+    }
+  }
+
+  renderMixed(el, text) {
+    if (!el) return;
+    if (window.MathKaTeX?.renderMixed) {
+      window.MathKaTeX.renderMixed(el, text);
+    } else {
+      el.textContent = text;
+    }
   }
 
   applyPreset(index, autoStart = false) {
@@ -99,43 +156,47 @@ class ExponentialDuelApp {
     this.loadActiveConfig(autoStart);
     this.syncLabInputs();
     this.highlightActivePresetCard();
+    this.refreshPauseLabels();
   }
 
   loadActiveConfig(autoStart = false) {
     this.sim.loadConfig(this.activeConfig);
-    this.presetBadgeText.textContent = this.activeConfig.badge;
+    this.lastClockSlot = -1;
+
+    this.renderMixed(this.presetBadgeText, this.activeConfig.badge);
+    this.renderMixed(this.arenaTopBanner, this.activeConfig.subtitleMixed || this.activeConfig.badge);
+
+    const leftColorDef = LANE_COLORS[this.activeConfig.left.colorKey] || LANE_COLORS.purple;
+    const rightColorDef = LANE_COLORS[this.activeConfig.right.colorKey] || LANE_COLORS.green;
+
+    this.leftLaneTitle.style.color = leftColorDef.primary;
+    this.leftLaneSub.style.color = leftColorDef.bright;
+    this.rightLaneTitle.style.color = rightColorDef.primary;
+    this.rightLaneSub.style.color = rightColorDef.bright;
+
+    this.renderMixed(this.leftLaneTitle, formatRuleMixed(this.activeConfig.left));
+    this.renderMixed(this.leftLaneSub, formatStartMixed(this.activeConfig.left, 'u'));
+    this.renderMixed(this.rightLaneTitle, formatRuleMixed(this.activeConfig.right));
+    this.renderMixed(this.rightLaneSub, formatStartMixed(this.activeConfig.right, 'v'));
+
     this.insightBanner.classList.remove('visible');
     this.insightBanner.textContent = '';
 
-    const leftColor = LANE_COLORS[this.activeConfig.left.colorKey]?.primary || '#c084fc';
-    const rightColor = LANE_COLORS[this.activeConfig.right.colorKey]?.primary || '#4ade80';
-    this.leftSwatch.style.color = leftColor;
-    this.leftSwatch.style.background = leftColor;
-    this.rightSwatch.style.color = rightColor;
-    this.rightSwatch.style.background = rightColor;
+    this.leftSwatch.style.color = leftColorDef.primary;
+    this.leftSwatch.style.background = leftColorDef.primary;
+    this.rightSwatch.style.color = rightColorDef.primary;
+    this.rightSwatch.style.background = rightColorDef.primary;
 
-    this.renderFormula(this.leftFormula, formatRuleLatex(this.activeConfig.left));
-    this.renderFormula(this.rightFormula, formatRuleLatex(this.activeConfig.right));
-    this.updateTelemetry();
+    this.renderKaTeX(this.leftFormula, formatRuleLatex(this.activeConfig.left, 'u'));
+    this.renderKaTeX(this.rightFormula, formatRuleLatex(this.activeConfig.right, 'v'));
+    this.updateTelemetry(true);
+    this.refreshPauseLabels();
 
     if (autoStart) {
       this.startRace();
     } else {
       this.startOverlay.classList.remove('hidden');
     }
-  }
-
-  renderFormula(el, latex) {
-    if (!el) return;
-    if (window.katex && typeof window.katex.render === 'function') {
-      try {
-        window.katex.render(latex, el, { throwOnError: false });
-        return;
-      } catch {
-        // Fallback below
-      }
-    }
-    el.textContent = latex;
   }
 
   startRace() {
@@ -159,22 +220,31 @@ class ExponentialDuelApp {
     this.audio.playClick();
     this.insightBanner.classList.remove('visible');
     this.sim.reset();
+    this.lastClockSlot = -1;
     this.startOverlay.classList.remove('hidden');
-    this.updateTelemetry();
+    this.updateTelemetry(true);
   }
 
-  cycleSpeed() {
+  cycleSpeed(delta = 1) {
     this.audio.playClick();
-    this.speedIndex = (this.speedIndex + 1) % this.speedOptions.length;
+    const len = this.speedOptions.length;
+    this.speedIndex = ((this.speedIndex + delta) % len + len) % len;
     const mult = this.speedOptions[this.speedIndex];
     this.sim.speedMultiplier = mult;
-    this.speedLabel.textContent = `${mult}×`;
+    this.syncSpeedUI();
+    this.refreshPauseLabels();
+  }
+
+  syncSpeedUI() {
+    const mult = this.speedOptions[this.speedIndex];
+    this.renderKaTeX(this.speedLabel, `${mult}\\times`);
   }
 
   toggleAudio() {
     this.audio.init();
     const muted = this.audio.toggleMute();
     this.audioIcon.textContent = muted ? '🔇' : '🔊';
+    this.refreshPauseLabels();
   }
 
   syncStateUI(state) {
@@ -194,155 +264,212 @@ class ExponentialDuelApp {
     }
   }
 
-  updateTelemetry() {
+  updateTelemetry(forceClock = false) {
     if (!this.sim.lanes || this.sim.lanes.length < 2) return;
     const [left, right] = this.sim.lanes;
-    this.leftBallsVal.textContent = left.logicalBalls.toLocaleString('en-US');
-    this.rightBallsVal.textContent = right.logicalBalls.toLocaleString('en-US');
-    this.raceClock.textContent = `${this.sim.elapsed.toFixed(2)}s`;
+    this.renderKaTeX(this.leftBallsVal, left.logicalBalls.toLocaleString('en-US'));
+    this.renderKaTeX(this.rightBallsVal, right.logicalBalls.toLocaleString('en-US'));
+
+    // Update KaTeX clock cleanly at 20Hz (0.05s slots) to avoid 60fps DOM thrash
+    const slot = Math.floor(this.sim.elapsed * 20);
+    if (forceClock || slot !== this.lastClockSlot) {
+      this.lastClockSlot = slot;
+      this.renderKaTeX(this.raceClock, `t = ${this.sim.elapsed.toFixed(2)}\\,\\text{s}`);
+    }
   }
 
   showInsight(winnerLane) {
     const [left, right] = this.sim.lanes;
-    const winnerText =
-      winnerLane.side === 'left'
-        ? `🏆 فاز المسار الأيسر (${winnerLane.title}) خلال ${winnerLane.finishTime.toFixed(2)}s!`
-        : `🏆 فاز المسار الأيمن (${winnerLane.title}) خلال ${winnerLane.finishTime.toFixed(2)}s!`;
+    const winName = winnerLane.side === 'left' ? 'المسار الأيسر' : 'المسار الأيمن';
+    const winRule = formatRuleMixed(winnerLane.cfg);
+    const header = `🏆 فاز ${winName} (${winRule}) خلال $t = ${winnerLane.finishTime.toFixed(2)}\\,\\text{s}$!`;
 
     const note = this.activeConfig.note
-      ? `${winnerText} — ${this.activeConfig.note}`
-      : `${winnerText} | ذروة الكرات: ${left.peakBalls.toLocaleString()} مقابل ${right.peakBalls.toLocaleString()}`;
+      ? `${header} — ${this.activeConfig.note}`
+      : `${header} | ذروة الكرات: $${left.peakBalls.toLocaleString('en-US')}$ مقابل $${right.peakBalls.toLocaleString('en-US')}$`;
 
-    this.insightBanner.textContent = note;
+    this.renderMixed(this.insightBanner, note);
     this.insightBanner.classList.add('visible');
   }
 
-  bindEvents() {
-    this.btnStartPause.addEventListener('click', () => this.toggleStartPause());
-    this.btnHeroStart.addEventListener('click', () => this.startRace());
-    this.btnReset.addEventListener('click', () => this.resetRace());
-    this.btnSpeed.addEventListener('click', () => this.cycleSpeed());
-    this.btnPresetCycle.addEventListener('click', () => {
+  /* ========================================================================
+     PAUSE MENU (Options / Start / Esc / P)
+     ======================================================================== */
+
+  isPauseOpen() {
+    return this.pauseModal.classList.contains('active');
+  }
+
+  isLabOpen() {
+    return this.labModal.classList.contains('active');
+  }
+
+  openPauseMenu() {
+    this.audio.init();
+    this.audio.playClick();
+    if (this.isLabOpen()) this.closeLab(true);
+
+    this.pausedByMenu = this.sim.state === 'running';
+    if (this.pausedByMenu) {
+      this.sim.pause();
+    }
+
+    this.refreshPauseLabels();
+    this.pauseFocusIdx = 0;
+    this.pauseModal.classList.add('active');
+    this.pauseModal.setAttribute('aria-hidden', 'false');
+    this.applyPauseFocus();
+  }
+
+  closePauseMenu(resumeIfPaused = true) {
+    this.pauseModal.classList.remove('active');
+    this.pauseModal.setAttribute('aria-hidden', 'true');
+    this.clearFocusRings();
+
+    if (resumeIfPaused && this.pausedByMenu && this.sim.state === 'paused') {
+      this.sim.resume();
+    }
+    this.pausedByMenu = false;
+  }
+
+  refreshPauseLabels() {
+    if (!this.pauseModal) return;
+    const mult = this.speedOptions[this.speedIndex];
+    const presetName = this.activeConfig.name || this.activeConfig.badge;
+    const matchup = formatMatchupShortMixed(this.activeConfig);
+
+    this.pauseResumeLabel.textContent =
+      this.sim.state === 'idle' ? '✕ بدء السباق الآن' : '✕ استئناف السباق';
+    this.renderMixed(
+      this.pauseSubtitle,
+      `المباراة الحالية: ${matchup} · اختر ما تريد تعديله أو استأنف السباق.`
+    );
+    this.renderMixed(this.pausePresetLabel, `السيناريو: ${presetName}`);
+    this.renderMixed(this.pauseSpeedLabel, `سرعة المحاكاة: $${mult}\\times$`);
+    this.pauseAudioLabel.textContent = this.audio.muted
+      ? 'الصوت التوليدي ASMR: مكتوم 🔇'
+      : 'الصوت التوليدي ASMR: مفعل 🔊';
+  }
+
+  getPauseItems() {
+    return Array.from(this.pauseModal.querySelectorAll('.pause-menu-btn'));
+  }
+
+  applyPauseFocus() {
+    const items = this.getPauseItems();
+    if (!items.length) return;
+    const len = items.length;
+    this.pauseFocusIdx = ((this.pauseFocusIdx % len) + len) % len;
+    items.forEach((el, idx) => el.classList.toggle('gp-focused', idx === this.pauseFocusIdx));
+    items[this.pauseFocusIdx]?.scrollIntoView({ block: 'nearest' });
+  }
+
+  /* ========================================================================
+     RULE LAB MODAL (Presets & Custom Variables)
+     ======================================================================== */
+
+  openLab() {
+    this.audio.playClick();
+    if (this.isPauseOpen()) {
+      this.closePauseMenu(false);
+    }
+    if (this.sim.state === 'running') {
+      this.sim.pause();
+    }
+    this.syncLabInputs();
+    this.labModal.classList.add('active');
+    this.labModal.setAttribute('aria-hidden', 'false');
+    this.labFocusIdx = 0;
+    this.applyLabFocus();
+  }
+
+  closeLab(silent = false) {
+    this.labModal.classList.remove('active');
+    this.labModal.setAttribute('aria-hidden', 'true');
+    this.clearFocusRings();
+    if (!silent) {
       this.audio.playClick();
-      this.applyPreset(this.presetIndex + 1, false);
-    });
-    this.btnCustomize.addEventListener('click', () => this.openLab());
-    this.btnAudio.addEventListener('click', () => this.toggleAudio());
-
-    document.getElementById('btnCloseLab').addEventListener('click', () => this.closeLab());
-    document.getElementById('btnCancelLab').addEventListener('click', () => this.closeLab());
-    document.getElementById('btnApplyCustom').addEventListener('click', () => this.applyCustomLab());
-
-    this.labModal.addEventListener('click', (e) => {
-      if (e.target === this.labModal) this.closeLab();
-    });
-
-    // Keyboard shortcuts
-    window.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-
-      if (this.labModal.classList.contains('active')) {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          this.closeLab();
-        }
-        return;
-      }
-
-      if (e.code === 'Space' || e.key === 'Enter') {
-        e.preventDefault();
-        this.toggleStartPause();
-      } else if (e.key === 'r' || e.key === 'R') {
-        e.preventDefault();
-        this.resetRace();
-      } else if (e.key === 'f' || e.key === 'F') {
-        e.preventDefault();
-        this.cycleSpeed();
-      } else if (e.key === 'c' || e.key === 'C') {
-        e.preventDefault();
-        this.openLab();
-      } else if (e.key === 'm' || e.key === 'M') {
-        e.preventDefault();
-        this.toggleAudio();
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        this.applyPreset(this.presetIndex + 1, false);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        this.applyPreset(this.presetIndex - 1, false);
-      } else if (e.key === 'Escape') {
-        window.location.href = '../../index.html?from=game';
-      }
-    });
+    }
   }
 
-  initGamepad() {
-    const updateStatus = (connected) => {
-      if (connected) {
-        this.gpStatus.classList.add('connected');
-        this.gpLabel.textContent = gamepad.getControllerType();
-      } else {
-        this.gpStatus.classList.remove('connected');
-        this.gpLabel.textContent = 'Ready';
-      }
-    };
-    gamepad.onConnect = () => updateStatus(true);
-    gamepad.onDisconnect = () => updateStatus(false);
+  getLabFocusables() {
+    return Array.from(this.labModal.querySelectorAll('.preset-card, .lab-focusable'));
   }
 
-  pollGamepad() {
-    if (!gamepad.poll()) return;
-    if (!this.gpStatus.classList.contains('connected')) {
-      this.gpStatus.classList.add('connected');
-      this.gpLabel.textContent = gamepad.getControllerType();
+  applyLabFocus() {
+    const items = this.getLabFocusables();
+    if (!items.length) return;
+    const len = items.length;
+    this.labFocusIdx = ((this.labFocusIdx % len) + len) % len;
+    items.forEach((el, idx) => {
+      const row = el.closest('.field-row');
+      const target = row && el.matches('input, select') ? row : el;
+      target.classList.toggle('gp-focused', idx === this.labFocusIdx);
+    });
+    const focusedEl = items[this.labFocusIdx];
+    focusedEl?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  adjustLabElement(delta) {
+    const items = this.getLabFocusables();
+    const el = items[this.labFocusIdx];
+    if (!el) return false;
+
+    if (el.tagName === 'SELECT') {
+      const len = el.options.length;
+      el.selectedIndex = ((el.selectedIndex + delta) % len + len) % len;
+      this.audio.playClick();
+      return true;
     }
 
-    if (this.labModal.classList.contains('active')) {
-      if (gamepad.isJustPressed('circle')) {
-        this.closeLab();
+    if (el.tagName === 'INPUT' && el.type === 'number') {
+      const step = parseFloat(el.step) || 1;
+      const min = el.min !== '' ? parseFloat(el.min) : -Infinity;
+      const max = el.max !== '' ? parseFloat(el.max) : Infinity;
+      const cur = parseFloat(el.value) || 0;
+      const next = Math.min(max, Math.max(min, Math.round((cur + delta * step) * 100) / 100));
+      el.value = String(next);
+      this.audio.playClick();
+      return true;
+    }
+
+    return false;
+  }
+
+  clearFocusRings() {
+    document.querySelectorAll('.gp-focused').forEach((el) => {
+      if (el.id !== 'btnHeroStart') {
+        el.classList.remove('gp-focused');
       }
-      return;
-    }
-
-    if (gamepad.isJustPressed('cross')) {
-      this.toggleStartPause();
-    }
-    if (gamepad.isJustPressed('square')) {
-      this.resetRace();
-    }
-    if (gamepad.isJustPressed('triangle')) {
-      this.openLab();
-    }
-    if (gamepad.isJustPressed('circle')) {
-      window.location.href = '../../index.html?from=game';
-    }
-    if (gamepad.isJustPressed('l1') || gamepad.isJustPressed('dpadLeft')) {
-      this.applyPreset(this.presetIndex - 1, false);
-    }
-    if (gamepad.isJustPressed('r1') || gamepad.isJustPressed('dpadRight')) {
-      this.applyPreset(this.presetIndex + 1, false);
-    }
-    if (gamepad.isJustPressed('r2') || gamepad.isJustPressed('start')) {
-      this.cycleSpeed();
-    }
+    });
   }
 
   renderPresetCards() {
     this.presetGrid.innerHTML = PRESETS.map(
       (p, idx) => `
         <button class="preset-card" data-preset-idx="${idx}" type="button">
-          <div class="preset-card-title">${p.name}</div>
-          <div class="preset-card-sub">${p.walls.length} walls · ${p.walls[0]} → ${p.walls[p.walls.length - 1]}</div>
+          <div class="preset-card-title" data-preset-title="${idx}"></div>
+          <div class="preset-card-sub" data-preset-sub="${idx}"></div>
         </button>
       `
     ).join('');
+
+    PRESETS.forEach((p, idx) => {
+      const titleEl = this.presetGrid.querySelector(`[data-preset-title="${idx}"]`);
+      const subEl = this.presetGrid.querySelector(`[data-preset-sub="${idx}"]`);
+      this.renderMixed(titleEl, p.name);
+      this.renderMixed(
+        subEl,
+        `$${p.walls.length}$ walls $\\cdot$ $${p.walls[0]} \\to ${p.walls[p.walls.length - 1]}$`
+      );
+    });
 
     this.presetGrid.querySelectorAll('.preset-card').forEach((card) => {
       card.addEventListener('click', () => {
         const idx = parseInt(card.getAttribute('data-preset-idx'), 10);
         this.audio.playClick();
         this.applyPreset(idx, true);
-        this.closeLab();
+        this.closeLab(true);
       });
     });
   }
@@ -381,9 +508,9 @@ class ExponentialDuelApp {
 
     this.activeConfig = {
       id: 'custom-lab',
-      name: 'Custom Duel',
+      name: 'Custom Lab',
       badge: 'CUSTOM LAB',
-      subtitle: `${wallCount} walls • r=${ratio.toFixed(2)}`,
+      subtitleMixed: `CUSTOM $\\bullet$ $${wallCount}$ walls ($H_0 = ${baseHp},\\, r = ${ratio.toFixed(2)}$)`,
       walls: generateWallLadder(wallCount, baseHp, ratio),
       left: {
         ruleType: document.getElementById('leftRuleType').value,
@@ -401,20 +528,309 @@ class ExponentialDuelApp {
     };
 
     this.audio.playClick();
-    this.closeLab();
+    this.closeLab(true);
     this.loadActiveConfig(true);
   }
 
-  openLab() {
-    this.audio.playClick();
-    this.syncLabInputs();
-    this.labModal.classList.add('active');
-    this.labModal.setAttribute('aria-hidden', 'false');
+  /* ========================================================================
+     EVENTS & FULL CONTROLLER LOOP
+     ======================================================================== */
+
+  bindEvents() {
+    this.btnStartPause.addEventListener('click', () => this.toggleStartPause());
+    this.btnHeroStart.addEventListener('click', () => this.startRace());
+    this.btnReset.addEventListener('click', () => this.resetRace());
+    this.btnSpeed.addEventListener('click', () => this.cycleSpeed(1));
+    this.btnPresetCycle.addEventListener('click', () => {
+      this.audio.playClick();
+      this.applyPreset(this.presetIndex + 1, false);
+    });
+    this.btnCustomize.addEventListener('click', () => this.openLab());
+    this.btnAudio.addEventListener('click', () => this.toggleAudio());
+    this.btnPauseMenu.addEventListener('click', () => this.openPauseMenu());
+
+    // Pause Modal Buttons
+    document.getElementById('btnClosePause').addEventListener('click', () => this.closePauseMenu(true));
+    document.getElementById('btnPauseResume').addEventListener('click', () => {
+      this.closePauseMenu(true);
+      if (this.sim.state === 'idle') this.startRace();
+    });
+    document.getElementById('btnPausePreset').addEventListener('click', () => {
+      this.audio.playClick();
+      this.applyPreset(this.presetIndex + 1, false);
+    });
+    document.getElementById('btnPauseSpeed').addEventListener('click', () => this.cycleSpeed(1));
+    document.getElementById('btnPauseAudio').addEventListener('click', () => this.toggleAudio());
+    document.getElementById('btnPauseLab').addEventListener('click', () => this.openLab());
+    document.getElementById('btnPauseRestart').addEventListener('click', () => {
+      this.closePauseMenu(false);
+      this.resetRace();
+      this.startRace();
+    });
+
+    this.pauseModal.addEventListener('click', (e) => {
+      if (e.target === this.pauseModal) this.closePauseMenu(true);
+    });
+
+    // Lab Modal Buttons
+    document.getElementById('btnCloseLab').addEventListener('click', () => this.closeLab());
+    document.getElementById('btnCancelLab').addEventListener('click', () => this.closeLab());
+    document.getElementById('btnApplyCustom').addEventListener('click', () => this.applyCustomLab());
+
+    this.labModal.addEventListener('click', (e) => {
+      if (e.target === this.labModal) this.closeLab();
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (this.isPauseOpen()) {
+        const items = this.getPauseItems();
+        if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+          e.preventDefault();
+          this.closePauseMenu(true);
+        } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+          e.preventDefault();
+          this.pauseFocusIdx--;
+          this.applyPauseFocus();
+        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+          e.preventDefault();
+          this.pauseFocusIdx++;
+          this.applyPauseFocus();
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          const delta = e.key === 'ArrowRight' ? 1 : -1;
+          const focused = items[this.pauseFocusIdx];
+          if (focused?.id === 'btnPauseSpeed') this.cycleSpeed(delta);
+          else this.applyPreset(this.presetIndex + delta, false);
+        } else if (e.key === 'Enter' || e.code === 'Space') {
+          e.preventDefault();
+          items[this.pauseFocusIdx]?.click();
+        }
+        return;
+      }
+
+      if (this.isLabOpen()) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          this.closeLab();
+        }
+        return;
+      }
+
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+      if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        this.openPauseMenu();
+      } else if (e.code === 'Space' || e.key === 'Enter') {
+        e.preventDefault();
+        this.toggleStartPause();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        this.resetRace();
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        this.cycleSpeed(1);
+      } else if (e.key === 'c' || e.key === 'C') {
+        e.preventDefault();
+        this.openLab();
+      } else if (e.key === 'm' || e.key === 'M') {
+        e.preventDefault();
+        this.toggleAudio();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        this.applyPreset(this.presetIndex + 1, false);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        this.applyPreset(this.presetIndex - 1, false);
+      }
+    });
   }
 
-  closeLab() {
-    this.labModal.classList.remove('active');
-    this.labModal.setAttribute('aria-hidden', 'true');
+  initGamepad() {
+    const updateStatus = (connected) => {
+      if (connected) {
+        this.gpStatus.classList.add('connected');
+        this.gpLabel.textContent = gamepad.getControllerType();
+      } else {
+        this.gpStatus.classList.remove('connected');
+        this.gpLabel.textContent = 'Ready';
+      }
+    };
+    gamepad.onConnect = () => {
+      updateStatus(true);
+      gamepad.triggerHaptic(55, 0.3, 0.3);
+    };
+    gamepad.onDisconnect = () => updateStatus(false);
+  }
+
+  _readDirectionEdge(now) {
+    const lx = gamepad.axes.leftX;
+    const ly = gamepad.axes.leftY;
+    let dir = null;
+
+    if (gamepad.buttons.dpadUp || ly < -0.55) dir = 'up';
+    else if (gamepad.buttons.dpadDown || ly > 0.55) dir = 'down';
+    else if (gamepad.buttons.dpadLeft || lx < -0.55) dir = 'left';
+    else if (gamepad.buttons.dpadRight || lx > 0.55) dir = 'right';
+
+    if (!dir) {
+      this.lastDir = null;
+      this.nextDirAt = 0;
+      return null;
+    }
+
+    if (dir !== this.lastDir) {
+      this.lastDir = dir;
+      this.nextDirAt = now + 260;
+      return dir;
+    }
+
+    if (now >= this.nextDirAt) {
+      this.nextDirAt = now + 125;
+      return dir;
+    }
+
+    return null;
+  }
+
+  pollGamepad(now) {
+    if (!gamepad.poll()) return;
+
+    if (!this.gpStatus.classList.contains('connected')) {
+      this.gpStatus.classList.add('connected');
+      this.gpLabel.textContent = gamepad.getControllerType();
+    }
+
+    const dir = this._readDirectionEdge(now);
+
+    // 1. PAUSE MODAL CONTROLS
+    if (this.isPauseOpen()) {
+      const items = this.getPauseItems();
+      if (gamepad.isJustPressed('circle') || gamepad.isJustPressed('start')) {
+        gamepad.triggerHaptic(35, 0.2, 0.2);
+        this.closePauseMenu(true);
+        return;
+      }
+      if (dir === 'up' || dir === 'down') {
+        this.pauseFocusIdx += dir === 'down' ? 1 : -1;
+        this.applyPauseFocus();
+        this.audio.playClick();
+        gamepad.triggerHaptic(22, 0.14, 0.14);
+      } else if (dir === 'left' || dir === 'right') {
+        const delta = dir === 'right' ? 1 : -1;
+        const focused = items[this.pauseFocusIdx];
+        if (focused?.id === 'btnPauseSpeed') {
+          this.cycleSpeed(delta);
+        } else {
+          this.applyPreset(this.presetIndex + delta, false);
+        }
+        gamepad.triggerHaptic(28, 0.2, 0.2);
+      }
+      if (gamepad.isJustPressed('l1') || gamepad.isJustPressed('r1')) {
+        this.applyPreset(this.presetIndex + (gamepad.isJustPressed('r1') ? 1 : -1), false);
+        gamepad.triggerHaptic(28, 0.2, 0.2);
+      }
+      if (gamepad.isJustPressed('select')) {
+        this.toggleAudio();
+      }
+      if (gamepad.isJustPressed('cross')) {
+        gamepad.triggerHaptic(45, 0.35, 0.35);
+        items[this.pauseFocusIdx]?.click();
+      }
+      return;
+    }
+
+    // 2. RULE LAB MODAL CONTROLS
+    if (this.isLabOpen()) {
+      const items = this.getLabFocusables();
+      if (gamepad.isJustPressed('circle')) {
+        gamepad.triggerHaptic(35, 0.2, 0.2);
+        this.closeLab();
+        return;
+      }
+      if (gamepad.isJustPressed('start')) {
+        this.openPauseMenu();
+        return;
+      }
+      if (dir === 'up' || dir === 'down') {
+        this.labFocusIdx += dir === 'down' ? 1 : -1;
+        this.applyLabFocus();
+        this.audio.playClick();
+        gamepad.triggerHaptic(22, 0.14, 0.14);
+      } else if (dir === 'left' || dir === 'right') {
+        const delta = dir === 'right' ? 1 : -1;
+        if (!this.adjustLabElement(delta)) {
+          this.labFocusIdx += delta;
+          this.applyLabFocus();
+          this.audio.playClick();
+        }
+        gamepad.triggerHaptic(24, 0.16, 0.16);
+      }
+      if (gamepad.isJustPressed('l1') || gamepad.isJustPressed('r1')) {
+        this.adjustLabElement(gamepad.isJustPressed('r1') ? 1 : -1);
+      }
+      if (gamepad.isJustPressed('cross')) {
+        const el = items[this.labFocusIdx];
+        if (el) {
+          gamepad.triggerHaptic(45, 0.35, 0.35);
+          if (el.tagName === 'SELECT' || (el.tagName === 'INPUT' && el.type === 'number')) {
+            this.adjustLabElement(1);
+          } else {
+            el.click();
+          }
+        }
+      }
+      return;
+    }
+
+    // 3. MAIN ARENA CONTROLS
+    // Start / Options ALWAYS opens the Pause Menu!
+    if (gamepad.isJustPressed('start')) {
+      gamepad.triggerHaptic(40, 0.25, 0.25);
+      this.openPauseMenu();
+      return;
+    }
+
+    if (gamepad.isJustPressed('cross')) {
+      gamepad.triggerHaptic(55, 0.45, 0.45);
+      this.toggleStartPause();
+    }
+    if (gamepad.isJustPressed('square')) {
+      gamepad.triggerHaptic(40, 0.3, 0.3);
+      this.resetRace();
+    }
+    if (gamepad.isJustPressed('triangle')) {
+      gamepad.triggerHaptic(40, 0.25, 0.25);
+      this.openLab();
+    }
+    if (gamepad.isJustPressed('circle')) {
+      gamepad.triggerHaptic(35, 0.22, 0.22);
+      if (this.sim.state === 'idle') {
+        this.openPauseMenu();
+      } else {
+        this.resetRace();
+      }
+    }
+    if (gamepad.isJustPressed('l1') || dir === 'left') {
+      gamepad.triggerHaptic(28, 0.18, 0.18);
+      this.applyPreset(this.presetIndex - 1, false);
+    }
+    if (gamepad.isJustPressed('r1') || dir === 'right') {
+      gamepad.triggerHaptic(28, 0.18, 0.18);
+      this.applyPreset(this.presetIndex + 1, false);
+    }
+    if (gamepad.isJustPressed('l2')) {
+      gamepad.triggerHaptic(28, 0.18, 0.18);
+      this.cycleSpeed(-1);
+    }
+    if (gamepad.isJustPressed('r2')) {
+      gamepad.triggerHaptic(28, 0.18, 0.18);
+      this.cycleSpeed(1);
+    }
+    if (gamepad.isJustPressed('select')) {
+      this.toggleAudio();
+    }
   }
 }
 

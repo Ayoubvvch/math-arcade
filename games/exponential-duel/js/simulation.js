@@ -1,18 +1,13 @@
 /**
  * Exponential Duel — Deterministic-Cadence Physics & High-FPS Canvas Renderer
- * Uses pre-rendered offscreen glow sprites + zero-GC particle pool so even
- * 2,500+ glowing balls run smoothly at 60-120 FPS on desktop and mobile.
+ * Canvas renders the lanes, glowing walls, HP counters, additive-glow neon balls,
+ * and winner reveal; KaTeX HTML overlays render all mathematical formulas cleanly above.
  */
 
-import {
-  LANE_COLORS,
-  computeNextBallCount,
-  formatRuleTitle,
-  formatStartSubtitle,
-} from './presets.js';
+import { LANE_COLORS, computeNextBallCount } from './presets.js';
 
-const LOGICAL_W = 640;
-const LOGICAL_H = 880;
+export const LOGICAL_W = 640;
+export const LOGICAL_H = 880;
 const MAX_VISUAL_BALLS_PER_LANE = 2400;
 const BOUNCE_PERIOD_SEC = 0.52;
 
@@ -125,8 +120,11 @@ export class DuelSimulation {
     this.onWallBreak = callbacks.onWallBreak || null;
     this.onWinner = callbacks.onWinner || null;
     this.onStateChange = callbacks.onStateChange || null;
+    this.onResize = callbacks.onResize || null;
 
     this.dpr = 1;
+    this.cssWidth = LOGICAL_W;
+    this.cssHeight = LOGICAL_H;
     this.sparks = new SparkPool(1200);
     this.spriteCache = new Map();
 
@@ -139,10 +137,6 @@ export class DuelSimulation {
     this.lanes = [];
 
     this.resize();
-  }
-
-  getLogicalSize() {
-    return { width: LOGICAL_W, height: LOGICAL_H };
   }
 
   resize() {
@@ -159,11 +153,18 @@ export class DuelSimulation {
       cssW = cssH * targetAspect;
     }
 
+    this.cssWidth = Math.floor(cssW);
+    this.cssHeight = Math.floor(cssH);
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.style.width = `${Math.floor(cssW)}px`;
-    this.canvas.style.height = `${Math.floor(cssH)}px`;
+
+    this.canvas.style.width = `${this.cssWidth}px`;
+    this.canvas.style.height = `${this.cssHeight}px`;
     this.canvas.width = Math.round(LOGICAL_W * this.dpr);
     this.canvas.height = Math.round(LOGICAL_H * this.dpr);
+
+    if (this.onResize) {
+      this.onResize(this.cssWidth, this.cssHeight);
+    }
   }
 
   _getSprite(colorKey) {
@@ -177,7 +178,7 @@ export class DuelSimulation {
   loadConfig(cfg) {
     this.config = {
       badge: cfg.badge || 'DUEL',
-      subtitle: cfg.subtitle || 'exponential vs linear',
+      subtitleMixed: cfg.subtitleMixed || '',
       walls: [...cfg.walls],
       left: { ...cfg.left },
       right: { ...cfg.right },
@@ -201,7 +202,6 @@ export class DuelSimulation {
     const lastWallY = playBottom - 26;
     const spacing = wallCount > 1 ? (lastWallY - firstWallY) / (wallCount - 1) : 100;
 
-    // Derive gravity & bounce velocity so apex fits chamber and bounce period is ~0.52s
     const apexHeight = Math.min(78, Math.max(44, spacing * 0.92));
     this.gravity = (8 * apexHeight) / (BOUNCE_PERIOD_SEC * BOUNCE_PERIOD_SEC);
     this.bounceSpeed = (this.gravity * BOUNCE_PERIOD_SEC) / 2;
@@ -235,8 +235,6 @@ export class DuelSimulation {
       h: 816,
       cfg: laneCfg,
       color,
-      title: formatRuleTitle(laneCfg),
-      subtitle: formatStartSubtitle(laneCfg.startBalls),
       walls,
       activeWallIndex: 0,
       logicalBalls: laneCfg.startBalls,
@@ -286,23 +284,35 @@ export class DuelSimulation {
     if (this.onStateChange) this.onStateChange(this.state);
   }
 
-  togglePause() {
+  pause() {
     if (this.state === 'running') {
       this.state = 'paused';
-    } else if (this.state === 'paused' || this.state === 'idle') {
+      if (this.onStateChange) this.onStateChange(this.state);
+    }
+  }
+
+  resume() {
+    if (this.state === 'paused' || this.state === 'idle') {
       this.state = 'running';
+      if (this.onStateChange) this.onStateChange(this.state);
+    }
+  }
+
+  togglePause() {
+    if (this.state === 'running') {
+      this.pause();
+    } else if (this.state === 'paused' || this.state === 'idle') {
+      this.resume();
     } else if (this.state === 'finished') {
       this.reset();
-      this.state = 'running';
+      this.start();
     }
-    if (this.onStateChange) this.onStateChange(this.state);
   }
 
   update(rawDt) {
     if (this.state !== 'running') return;
 
     const dt = Math.min(rawDt, 0.033) * this.speedMultiplier;
-    // Substep when sped up or high gravity to prevent tunneling
     const substeps = this.speedMultiplier > 1.25 ? 3 : 2;
     const subDt = dt / substeps;
 
@@ -315,7 +325,6 @@ export class DuelSimulation {
       }
     }
 
-    // Decay wall hit flashes & animate winner banner
     for (let i = 0; i < this.lanes.length; i++) {
       const lane = this.lanes[i];
       for (let w = 0; w < lane.walls.length; w++) {
@@ -347,7 +356,6 @@ export class DuelSimulation {
       b.x += b.vx * dt;
       b.y += b.vy * dt;
 
-      // Side walls
       if (b.x - b.r < leftBound) {
         b.x = leftBound + b.r;
         b.vx = Math.abs(b.vx) * 0.98 + 12;
@@ -356,13 +364,11 @@ export class DuelSimulation {
         b.vx = -Math.abs(b.vx) * 0.98 - 12;
       }
 
-      // Top ceiling
       if (b.y - b.r < topBound) {
         b.y = topBound + b.r;
         b.vy = Math.abs(b.vy) * 0.75;
       }
 
-      // Active wall or arena bottom
       if (b.y + b.r >= floorY && b.vy > 0) {
         b.y = floorY - b.r;
 
@@ -390,10 +396,9 @@ export class DuelSimulation {
 
           if (activeWall.hp <= 0) {
             this._breakWall(lane, activeWall);
-            break; // Re-evaluate next frame with new active wall & balls
+            break;
           }
         } else {
-          // Already finished all walls: soft floor bounce
           b.vy = -Math.abs(b.vy) * 0.76;
           if (Math.abs(b.vy) < 40) b.vy = 0;
           b.vx *= 0.985;
@@ -415,7 +420,6 @@ export class DuelSimulation {
     lane.activeWallIndex++;
 
     if (lane.activeWallIndex >= lane.walls.length) {
-      // Lane cleared all walls!
       lane.finished = true;
       lane.finishTime = this.elapsed;
 
@@ -435,7 +439,6 @@ export class DuelSimulation {
       return;
     }
 
-    // Apply growth rule to ball count
     const oldLogical = lane.logicalBalls;
     const nextLogical = computeNextBallCount(oldLogical, lane.prevLogicalBalls, lane.cfg);
     lane.prevLogicalBalls = oldLogical;
@@ -445,14 +448,11 @@ export class DuelSimulation {
     const targetVisual = Math.min(nextLogical, MAX_VISUAL_BALLS_PER_LANE);
     const newRadius = this._ballRadiusForCount(targetVisual);
 
-    // Update existing ball radii
     for (let i = 0; i < lane.balls.length; i++) {
       lane.balls[i].r = newRadius;
-      // Gentle drop impulse so balls spill into next chamber naturally
       lane.balls[i].vy = Math.min(lane.balls[i].vy, 40) + (Math.random() - 0.3) * 80;
     }
 
-    // Spawn newly generated balls at the broken wall line
     const toSpawn = Math.max(0, targetVisual - lane.balls.length);
     for (let i = 0; i < toSpawn; i++) {
       const bx = lane.x + 20 + Math.random() * (lane.w - 40);
@@ -474,56 +474,20 @@ export class DuelSimulation {
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
 
-    // Deep OLED background
     ctx.fillStyle = '#07090f';
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // Top badge pill ("UNDERDOG • one lane starts with almost nothing")
-    this._renderTopBanner(ctx);
-
-    // Render both lanes
     for (let i = 0; i < this.lanes.length; i++) {
       this._renderLane(ctx, this.lanes[i]);
     }
 
-    // Sparks above lanes
     this.sparks.render(ctx);
-
-    ctx.restore();
-  }
-
-  _renderTopBanner(ctx) {
-    if (!this.config) return;
-    const badge = this.config.badge || 'DUEL';
-    const sub = this.config.subtitle || '';
-    const fullText = sub ? `${badge}  •  ${sub}` : badge;
-
-    ctx.save();
-    ctx.font = '700 13px Inter, sans-serif';
-    const textW = ctx.measureText(fullText).width;
-    const pillW = Math.min(LOGICAL_W - 40, textW + 28);
-    const pillX = (LOGICAL_W - pillW) / 2;
-    const pillY = 12;
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(pillX, pillY, pillW, 26, 8);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#e2e8f0';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(fullText, LOGICAL_W / 2, pillY + 13.5);
     ctx.restore();
   }
 
   _renderLane(ctx, lane) {
     const { x, y, w, h, color } = lane;
 
-    // Lane outer rounded container
     ctx.save();
     ctx.fillStyle = '#090c14';
     ctx.strokeStyle =
@@ -534,33 +498,18 @@ export class DuelSimulation {
     ctx.fill();
     ctx.stroke();
 
-    // Subtle top glow inside lane
     const topGlow = ctx.createRadialGradient(x + w / 2, y + 36, 10, x + w / 2, y + 36, w * 0.75);
     topGlow.addColorStop(0, `${color.glow}18`);
     topGlow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = topGlow;
     ctx.fill();
 
-    // Lane header text (×3 BALLS / starts with 1 ball)
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = color.primary;
-    ctx.font = '900 30px Inter, sans-serif';
-    ctx.fillText(lane.title, x + w / 2, y + 40);
-
-    ctx.fillStyle = color.bright;
-    ctx.globalAlpha = 0.85;
-    ctx.font = '600 13px Inter, sans-serif';
-    ctx.fillText(lane.subtitle, x + w / 2, y + 61);
-    ctx.globalAlpha = 1;
-
-    // Clip balls inside lane interior
+    // Clip balls inside lane interior (KaTeX HTML overlay handles headers above y + 72)
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(x + 2, y + 72, w - 4, h - 74, 12);
     ctx.clip();
 
-    // Draw remaining walls
     const barLeft = x + 16;
     const barRight = x + w - 16;
     const barW = barRight - barLeft;
@@ -570,11 +519,9 @@ export class DuelSimulation {
       const isActive = i === lane.activeWallIndex;
       const ratio = Math.max(0, Math.min(1, wall.hp / wall.maxHp));
 
-      // Wall base track
       ctx.fillStyle = isActive ? color.track : 'rgba(255, 255, 255, 0.08)';
       ctx.fillRect(barLeft, wall.y - 1.5, barW, isActive ? 4 : 2);
 
-      // Active wall progress glow bar
       if (isActive) {
         const fillW = barW * ratio;
         if (wall.flash > 0.05) {
@@ -592,13 +539,11 @@ export class DuelSimulation {
         ctx.fillRect(barLeft, wall.y - 1, barW, 2);
       }
 
-      // Wall HP label centered above the line
       const hpStr = String(Math.max(1, Math.ceil(wall.hp)));
       ctx.font = isActive ? '800 17px Inter, sans-serif' : '700 15px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
 
-      // Crisp dark halo behind text so dense balls never wash out numbers
       ctx.lineWidth = 4;
       ctx.strokeStyle = 'rgba(7, 9, 15, 0.9)';
       ctx.strokeText(hpStr, x + w / 2, wall.y - 6);
@@ -607,7 +552,6 @@ export class DuelSimulation {
       ctx.fillText(hpStr, x + w / 2, wall.y - 6);
     }
 
-    // Draw balls using pre-rendered glow sprite + additive blending
     const sprite = this._getSprite(lane.cfg.colorKey);
     ctx.globalCompositeOperation = 'lighter';
     const balls = lane.balls;
@@ -618,7 +562,6 @@ export class DuelSimulation {
     }
     ctx.globalCompositeOperation = 'source-over';
 
-    // Render WINNER badge inside winning lane
     if (lane.side === this.winnerSide) {
       const scale = Math.max(0.6, lane.winnerBannerScale);
       const boxW = 166 * scale;
