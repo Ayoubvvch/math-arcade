@@ -130,6 +130,49 @@ function getGameArtworkSVG(game) {
     `;
   }
 
+  if (game.id === 'exponential-duel') {
+    return `
+      <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="edGlowL" cx="30%" cy="62%" r="48%">
+            <stop offset="0%" stop-color="#c084fc" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="#07090f" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="edGlowR" cx="72%" cy="62%" r="48%">
+            <stop offset="0%" stop-color="#4ade80" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="#07090f" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="320" height="200" fill="#07090f" />
+        <rect x="24" y="42" width="128" height="146" rx="10" fill="#0a0d16" stroke="#c084fc" stroke-opacity="0.45" stroke-width="1.3" />
+        <rect x="168" y="42" width="128" height="146" rx="10" fill="#0a0d16" stroke="#4ade80" stroke-opacity="0.45" stroke-width="1.3" />
+        <circle cx="88" cy="126" r="58" fill="url(#edGlowL)" />
+        <circle cx="232" cy="126" r="58" fill="url(#edGlowR)" />
+        <text x="88" y="64" text-anchor="middle" fill="#c084fc" font-family="Inter, sans-serif" font-weight="900" font-size="14">×3 BALLS</text>
+        <text x="232" y="64" text-anchor="middle" fill="#4ade80" font-family="Inter, sans-serif" font-weight="900" font-size="14">+2 BALLS</text>
+        <!-- Wall bars -->
+        <line x1="36" y1="120" x2="140" y2="120" stroke="#c084fc" stroke-width="3" stroke-linecap="round" />
+        <line x1="36" y1="148" x2="140" y2="148" stroke="#c084fc" stroke-opacity="0.28" stroke-width="1.5" />
+        <line x1="36" y1="173" x2="140" y2="173" stroke="#c084fc" stroke-opacity="0.22" stroke-width="1.5" />
+        <line x1="180" y1="144" x2="284" y2="144" stroke="#4ade80" stroke-width="3" stroke-linecap="round" />
+        <line x1="180" y1="173" x2="284" y2="173" stroke="#4ade80" stroke-opacity="0.25" stroke-width="1.5" />
+        <!-- Neon balls -->
+        <circle cx="66" cy="106" r="4.5" fill="#f5d0fe" />
+        <circle cx="82" cy="94" r="4.5" fill="#e879f9" />
+        <circle cx="98" cy="108" r="4.5" fill="#c084fc" />
+        <circle cx="110" cy="98" r="4.5" fill="#f5d0fe" />
+        <circle cx="76" cy="110" r="4" fill="#e879f9" />
+        <circle cx="198" cy="128" r="4.5" fill="#bbf7d0" />
+        <circle cx="216" cy="118" r="4.5" fill="#4ade80" />
+        <circle cx="234" cy="132" r="4.5" fill="#86efac" />
+        <circle cx="252" cy="122" r="4.5" fill="#4ade80" />
+        <circle cx="268" cy="130" r="4.5" fill="#bbf7d0" />
+        <text x="88" y="115" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11">91</text>
+        <text x="232" y="139" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11">278</text>
+      </svg>
+    `;
+  }
+
   return `
     <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <rect width="320" height="200" fill="#070c18" />

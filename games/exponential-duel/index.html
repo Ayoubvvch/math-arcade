@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Exponential Duel — ×3 vs +2 | Math Arcade</title>
+  <link rel="stylesheet" href="../../shared/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="duel-shell">
+    <!-- Top Console Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="../../index.html?from=game" class="btn-pill" title="Back to Math Arcade Hub [Esc / ◯]">
+          <span>◀ Hub</span>
+        </a>
+
+        <button id="btnStartPause" class="btn-pill btn-start" type="button" title="Start / Pause [Space / ✕]">
+          <span class="gp-dot gp-cross">✕</span>
+          <span id="startLabel">Start</span>
+        </button>
+
+        <button id="btnReset" class="btn-pill" type="button" title="Reset Race [R / ▢]">
+          <span class="gp-dot gp-sq">▢</span>
+          <span>Reset</span>
+        </button>
+
+        <button id="btnSpeed" class="btn-pill" type="button" title="Simulation Speed [F]">
+          <span id="speedLabel">1×</span>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btnPresetCycle" class="btn-pill preset-pill" type="button" title="Cycle Matchup Presets [L1 / R1]">
+          <span id="presetBadgeText">UNDERDOG</span>
+        </button>
+
+        <button id="btnCustomize" class="btn-pill" type="button" title="Customize Matchup & Rules [C / △]">
+          <span class="gp-dot gp-tri">△</span>
+          <span class="hide-sm">Lab</span>
+        </button>
+
+        <button id="btnAudio" class="btn-pill" type="button" title="Mute / Unmute ASMR Audio [M]">
+          <span id="audioIcon">🔊</span>
+        </button>
+
+        <div id="gpStatus" class="gp-status">
+          <span>🎮</span>
+          <span id="gpLabel" class="hide-sm">Ready</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dual-Lane Simulation Canvas -->
+    <main class="arena-stage">
+      <div class="canvas-frame">
+        <canvas id="duelCanvas" aria-label="Exponential vs Linear Bouncing Balls Race"></canvas>
+
+        <!-- Clean pre-start CTA overlay -->
+        <div id="startOverlay" class="start-overlay">
+          <div class="start-cta-card">
+            <button id="btnHeroStart" class="start-cta-btn" type="button">
+              <span>▶ START RACE</span>
+            </button>
+            <div class="start-cta-hint">Press <b>Space</b>, <b>✕</b>, or click to watch the ladder race</div>
+          </div>
+        </div>
+
+        <!-- Post-race mathematical insight -->
+        <div id="insightBanner" class="insight-banner" aria-live="polite"></div>
+      </div>
+    </main>
+
+    <!-- Slim Bottom Mathematical Telemetry -->
+    <footer class="telemetry-bar">
+      <div class="lane-stat">
+        <span class="dot-swatch" id="leftSwatch" style="color: #c084fc; background: #c084fc;"></span>
+        <span>Balls: <span id="leftBallsVal" class="stat-value">1</span></span>
+        <span class="stat-formula" id="leftFormula"></span>
+      </div>
+
+      <div class="race-clock" id="raceClock">00.00s</div>
+
+      <div class="lane-stat">
+        <span class="stat-formula" id="rightFormula"></span>
+        <span>Balls: <span id="rightBallsVal" class="stat-value">12</span></span>
+        <span class="dot-swatch" id="rightSwatch" style="color: #4ade80; background: #4ade80;"></span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Presets & Custom Sandbox Modal -->
+  <div id="labModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="labModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="labModalTitle">Matchup Presets &amp; Rule Lab</h2>
+        <button id="btnCloseLab" class="modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <div id="presetGrid" class="preset-grid"></div>
+
+      <div class="custom-grid">
+        <div class="lane-box">
+          <h3 style="color: #c084fc;">LEFT LANE</h3>
+          <label class="field-row">
+            <span>Rule</span>
+            <select id="leftRuleType">
+              <option value="mul">Multiply (×k)</option>
+              <option value="add">Add (+d)</option>
+              <option value="fib">Fibonacci</option>
+            </select>
+          </label>
+          <label class="field-row">
+            <span>Factor / Step</span>
+            <input id="leftRuleValue" type="number" min="1" max="10" value="3" />
+          </label>
+          <label class="field-row">
+            <span>Start Balls</span>
+            <input id="leftStartBalls" type="number" min="1" max="100" value="1" />
+          </label>
+          <label class="field-row">
+            <span>Color</span>
+            <select id="leftColorKey">
+              <option value="purple">Neon Violet</option>
+              <option value="cyan">Electric Cyan</option>
+              <option value="rose">Cyber Rose</option>
+              <option value="green">Neon Emerald</option>
+              <option value="amber">Solar Amber</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="lane-box">
+          <h3 style="color: #4ade80;">RIGHT LANE</h3>
+          <label class="field-row">
+            <span>Rule</span>
+            <select id="rightRuleType">
+              <option value="add">Add (+d)</option>
+              <option value="mul">Multiply (×k)</option>
+              <option value="fib">Fibonacci</option>
+            </select>
+          </label>
+          <label class="field-row">
+            <span>Factor / Step</span>
+            <input id="rightRuleValue" type="number" min="1" max="20" value="2" />
+          </label>
+          <label class="field-row">
+            <span>Start Balls</span>
+            <input id="rightStartBalls" type="number" min="1" max="100" value="12" />
+          </label>
+          <label class="field-row">
+            <span>Color</span>
+            <select id="rightColorKey">
+              <option value="green">Neon Emerald</option>
+              <option value="amber">Solar Amber</option>
+              <option value="cyan">Electric Cyan</option>
+              <option value="purple">Neon Violet</option>
+              <option value="rose">Cyber Rose</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="ladder-box">
+        <label class="field-row">
+          <span>Walls (4–12)</span>
+          <input id="wallCountInput" type="number" min="4" max="12" value="8" />
+        </label>
+        <label class="field-row">
+          <span>Base HP</span>
+          <input id="wallBaseHpInput" type="number" min="5" max="200" value="29" />
+        </label>
+        <label class="field-row">
+          <span>Growth Ratio r</span>
+          <input id="wallRatioInput" type="number" min="1.0" max="2.5" step="0.05" value="1.45" />
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btnApplyCustom" class="btn-pill btn-start" type="button">Apply &amp; Start</button>
+        <button id="btnCancelLab" class="btn-pill" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../shared/vendor/katex/katex.min.js"></script>
+  <script src="../../shared/katex-kit.js"></script>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
