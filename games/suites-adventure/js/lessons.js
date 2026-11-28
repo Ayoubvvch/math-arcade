@@ -191,7 +191,7 @@ window.QUEST_NOTEBOOK = {
     {
       title: '2️⃣ أخطر $4$ أخطاء تُضيّع النقط في الوطني (تجنبها تماماً!)',
       body: '❌ **الخطأ 1**: كتابة $f(L)=L$ قبل إثبات أن $(u_n)$ متقاربة!\n❌ **الخطأ 2**: القول إن عدد حدود $u_0 + \\dots + u_n$ هو $n$ (الصواب: $n + 1$).\n❌ **الخطأ 3**: الظن أن «مكبورة بـ $5$» تعني أن نهايتها تساوي $5$ (الصواب: $L \\le 5$).\n❌ **الخطأ 4**: نسيان إقصاء الحلول الخارجة عن المجال $I$ عند حل $f(x)=x$.',
-      formula: '$$\\text{محدودة } \\centernot\\implies \\text{متقاربة} \\qquad\\bullet\\qquad u_n \\le M \\implies L \\le M$$'
+      formula: '$$\\text{محدودة } \\nRightarrow \\text{متقاربة} \\qquad\\bullet\\qquad u_n \\le M \\implies L \\le M$$'
     }
   ]
 };
