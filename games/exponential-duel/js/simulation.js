@@ -1,14 +1,18 @@
 /**
- * Exponential Duel — Deterministic-Cadence Physics & High-FPS Canvas Renderer
- * Canvas renders the lanes, glowing walls, HP counters, additive-glow neon balls,
- * and winner reveal; KaTeX HTML overlays render all mathematical formulas cleanly above.
+ * Exponential Duel (Math vs Math) — Upgraded Physics & High-FPS Renderer
+ * Features:
+ *  - Ball Count Growth AND Single-Ball Power Scaling (Titan balls grow in radius, trail & punch!)
+ *  - 2D Elastic Ball-to-Ball Collisions when ball count <= 120
+ *  - Impact Shockwaves, Floating Damage Numbers (-64, -256), & Micro Screen-Shake
+ *  - Pre-rendered Offscreen Glow Sprites + Zero-GC Particle/Wave/Popup Pools
  */
 
-import { LANE_COLORS, computeNextBallCount } from './presets.js';
+import { LANE_COLORS, computeNextValue } from './presets.js';
 
 export const LOGICAL_W = 640;
 export const LOGICAL_H = 880;
 const MAX_VISUAL_BALLS_PER_LANE = 2400;
+const COLLISION_BALL_THRESHOLD = 120;
 const BOUNCE_PERIOD_SEC = 0.52;
 
 function createGlowSprite(colorDef) {
@@ -32,29 +36,20 @@ function createGlowSprite(colorDef) {
 }
 
 class SparkPool {
-  constructor(capacity = 1000) {
+  constructor(capacity = 1200) {
     this.capacity = capacity;
     this.items = new Array(capacity);
     for (let i = 0; i < capacity; i++) {
       this.items[i] = {
-        active: false,
-        x: 0,
-        y: 0,
-        vx: 0,
-        vy: 0,
-        life: 0,
-        maxLife: 1,
-        size: 2,
-        color: '#ffffff',
+        active: false, x: 0, y: 0, vx: 0, vy: 0,
+        life: 0, maxLife: 1, size: 2, color: '#ffffff',
       };
     }
     this.cursor = 0;
   }
 
   clear() {
-    for (let i = 0; i < this.capacity; i++) {
-      this.items[i].active = false;
-    }
+    for (let i = 0; i < this.capacity; i++) this.items[i].active = false;
   }
 
   emit(x, y, vx, vy, color, size = 2.6, maxLife = 0.45) {
@@ -71,13 +66,13 @@ class SparkPool {
     p.maxLife = maxLife;
   }
 
-  emitWallBurst(x1, x2, y, color, count = 28) {
+  emitWallBurst(x1, x2, y, color, count = 30) {
     for (let i = 0; i < count; i++) {
       const t = i / Math.max(1, count - 1);
       const px = x1 + (x2 - x1) * t + (Math.random() - 0.5) * 12;
-      const vx = (Math.random() - 0.5) * 260;
-      const vy = (Math.random() - 0.7) * 220;
-      this.emit(px, y, vx, vy, color, 2.2 + Math.random() * 2.4, 0.38 + Math.random() * 0.25);
+      const vx = (Math.random() - 0.5) * 280;
+      const vy = (Math.random() - 0.72) * 240;
+      this.emit(px, y, vx, vy, color, 2.2 + Math.random() * 2.6, 0.4 + Math.random() * 0.25);
     }
   }
 
@@ -89,9 +84,7 @@ class SparkPool {
       p.y += p.vy * dt;
       p.vy += 420 * dt;
       p.life -= dt;
-      if (p.life <= 0) {
-        p.active = false;
-      }
+      if (p.life <= 0) p.active = false;
     }
   }
 
@@ -112,6 +105,123 @@ class SparkPool {
   }
 }
 
+class ShockwavePool {
+  constructor(capacity = 48) {
+    this.capacity = capacity;
+    this.items = new Array(capacity);
+    for (let i = 0; i < capacity; i++) {
+      this.items[i] = { active: false, x: 0, y: 0, r: 4, maxR: 40, life: 0, maxLife: 0.35, color: '#fff' };
+    }
+    this.cursor = 0;
+  }
+
+  clear() {
+    for (let i = 0; i < this.capacity; i++) this.items[i].active = false;
+  }
+
+  spawn(x, y, maxR, color, maxLife = 0.34) {
+    const s = this.items[this.cursor];
+    this.cursor = (this.cursor + 1) % this.capacity;
+    s.active = true;
+    s.x = x;
+    s.y = y;
+    s.r = 4;
+    s.maxR = maxR;
+    s.color = color;
+    s.life = maxLife;
+    s.maxLife = maxLife;
+  }
+
+  update(dt) {
+    for (let i = 0; i < this.capacity; i++) {
+      const s = this.items[i];
+      if (!s.active) continue;
+      s.life -= dt;
+      if (s.life <= 0) {
+        s.active = false;
+        continue;
+      }
+      const prog = 1 - s.life / s.maxLife;
+      s.r = 4 + (s.maxR - 4) * (1 - (1 - prog) * (1 - prog));
+    }
+  }
+
+  render(ctx) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < this.capacity; i++) {
+      const s = this.items[i];
+      if (!s.active) continue;
+      const alpha = Math.max(0, s.life / s.maxLife) * 0.72;
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+class DamagePopupPool {
+  constructor(capacity = 48) {
+    this.capacity = capacity;
+    this.items = new Array(capacity);
+    for (let i = 0; i < capacity; i++) {
+      this.items[i] = { active: false, x: 0, y: 0, vy: -48, text: '', color: '#fff', life: 0, maxLife: 0.65 };
+    }
+    this.cursor = 0;
+  }
+
+  clear() {
+    for (let i = 0; i < this.capacity; i++) this.items[i].active = false;
+  }
+
+  spawn(x, y, text, color) {
+    const p = this.items[this.cursor];
+    this.cursor = (this.cursor + 1) % this.capacity;
+    p.active = true;
+    p.x = x;
+    p.y = y;
+    p.vy = -52;
+    p.text = text;
+    p.color = color;
+    p.life = 0.65;
+    p.maxLife = 0.65;
+  }
+
+  update(dt) {
+    for (let i = 0; i < this.capacity; i++) {
+      const p = this.items[i];
+      if (!p.active) continue;
+      p.y += p.vy * dt;
+      p.vy *= 0.96;
+      p.life -= dt;
+      if (p.life <= 0) p.active = false;
+    }
+  }
+
+  render(ctx) {
+    ctx.save();
+    ctx.font = '800 13px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < this.capacity; i++) {
+      const p = this.items[i];
+      if (!p.active) continue;
+      const alpha = Math.min(1, (p.life / p.maxLife) * 1.4);
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(5, 7, 13, 0.9)';
+      ctx.strokeText(p.text, p.x, p.y);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, p.y);
+    }
+    ctx.restore();
+  }
+}
+
 export class DuelSimulation {
   constructor(canvas, audio, callbacks = {}) {
     this.canvas = canvas;
@@ -126,13 +236,17 @@ export class DuelSimulation {
     this.cssWidth = LOGICAL_W;
     this.cssHeight = LOGICAL_H;
     this.sparks = new SparkPool(1200);
+    this.shockwaves = new ShockwavePool(48);
+    this.popups = new DamagePopupPool(48);
     this.spriteCache = new Map();
 
+    this.enableCollisions = true;
     this.state = 'idle'; // 'idle' | 'running' | 'paused' | 'finished'
     this.speedMultiplier = 1;
     this.elapsed = 0;
     this.winnerSide = null;
     this.winnerTime = 0;
+    this.shakeAmp = 0;
     this.config = null;
     this.lanes = [];
 
@@ -193,7 +307,10 @@ export class DuelSimulation {
     this.elapsed = 0;
     this.winnerSide = null;
     this.winnerTime = 0;
+    this.shakeAmp = 0;
     this.sparks.clear();
+    this.shockwaves.clear();
+    this.popups.clear();
 
     const playTop = 128;
     const playBottom = 850;
@@ -227,6 +344,10 @@ export class DuelSimulation {
       flash: 0,
     }));
 
+    const isPowerMode = laneCfg.target === 'power';
+    const initialBalls = isPowerMode ? (laneCfg.ballCount || 1) : laneCfg.startValue;
+    const initialPower = isPowerMode ? laneCfg.startValue : 1;
+
     const lane = {
       side,
       x,
@@ -237,43 +358,53 @@ export class DuelSimulation {
       color,
       walls,
       activeWallIndex: 0,
-      logicalBalls: laneCfg.startBalls,
-      prevLogicalBalls: laneCfg.startBalls,
-      peakBalls: laneCfg.startBalls,
+      logicalBalls: initialBalls,
+      prevLogicalBalls: initialBalls,
+      ballPower: initialPower,
+      prevBallPower: initialPower,
+      peakBalls: initialBalls,
+      peakPower: initialPower,
       balls: [],
       finished: false,
       finishTime: 0,
       winnerBannerScale: 0,
     };
 
-    const startCount = Math.min(laneCfg.startBalls, MAX_VISUAL_BALLS_PER_LANE);
-    const ballRadius = this._ballRadiusForCount(startCount);
+    const startCount = Math.min(initialBalls, MAX_VISUAL_BALLS_PER_LANE);
+    const ballRadius = this._ballRadius(startCount, initialPower);
     const spawnY = walls[0].y - ballRadius - 48;
 
     for (let i = 0; i < startCount; i++) {
       const frac = startCount === 1 ? 0.5 : (i + 0.5) / startCount;
-      const bx = x + 26 + frac * (w - 52) + (Math.random() - 0.5) * 14;
-      const by = spawnY + (Math.random() - 0.5) * 30;
-      const vx = (Math.random() - 0.5) * 190;
-      const vy = (Math.random() - 0.5) * 140;
+      const bx = x + 28 + frac * (w - 56) + (Math.random() - 0.5) * 14;
+      const by = spawnY + (Math.random() - 0.5) * 26;
+      const vx = (Math.random() - 0.5) * 195 + (startCount === 1 ? (side === 'left' ? 75 : -75) : 0);
+      const vy = (Math.random() - 0.5) * 120;
       lane.balls.push({
         x: bx,
         y: by,
         vx,
         vy,
         r: ballRadius,
+        trail: [],
       });
     }
 
     return lane;
   }
 
-  _ballRadiusForCount(count) {
-    if (count <= 1) return 6.2;
-    if (count <= 16) return 5.6;
-    if (count <= 90) return 4.9;
-    if (count <= 300) return 4.3;
-    return 3.7;
+  _ballRadius(count, power) {
+    let base = 6.2;
+    if (count > 300) base = 3.7;
+    else if (count > 90) base = 4.3;
+    else if (count > 16) base = 4.9;
+    else if (count > 1) base = 5.6;
+
+    if (power > 1) {
+      const boost = Math.min(18, Math.log2(power) * 2.65);
+      return base + boost;
+    }
+    return base;
   }
 
   start() {
@@ -299,11 +430,9 @@ export class DuelSimulation {
   }
 
   togglePause() {
-    if (this.state === 'running') {
-      this.pause();
-    } else if (this.state === 'paused' || this.state === 'idle') {
-      this.resume();
-    } else if (this.state === 'finished') {
+    if (this.state === 'running') this.pause();
+    else if (this.state === 'paused' || this.state === 'idle') this.resume();
+    else if (this.state === 'finished') {
       this.reset();
       this.start();
     }
@@ -317,11 +446,14 @@ export class DuelSimulation {
     const subDt = dt / substeps;
 
     this.elapsed += dt;
+    this.shakeAmp = Math.max(0, this.shakeAmp - dt * 18);
     this.sparks.update(dt);
+    this.shockwaves.update(dt);
+    this.popups.update(dt);
 
     for (let s = 0; s < substeps; s++) {
       for (let i = 0; i < this.lanes.length; i++) {
-        this._stepLane(this.lanes[i], subDt);
+        this._stepLane(this.lanes[i], subDt, s === substeps - 1);
       }
     }
 
@@ -338,7 +470,7 @@ export class DuelSimulation {
     }
   }
 
-  _stepLane(lane, dt) {
+  _stepLane(lane, dt, recordTrail) {
     const leftBound = lane.x + 10;
     const rightBound = lane.x + lane.w - 10;
     const topBound = this.playTop;
@@ -347,51 +479,81 @@ export class DuelSimulation {
     const floorY = activeWall ? activeWall.y : this.playBottom;
 
     const balls = lane.balls;
-    const damagePerVisualHit =
+    const countMult =
       lane.logicalBalls > balls.length ? lane.logicalBalls / Math.max(1, balls.length) : 1;
+    const hitDamage = lane.ballPower * countMult;
+    const keepTrail = balls.length <= 24;
 
     for (let i = 0; i < balls.length; i++) {
       const b = balls[i];
+      if (recordTrail && keepTrail) {
+        b.trail.push({ x: b.x, y: b.y });
+        if (b.trail.length > 7) b.trail.shift();
+      } else if (!keepTrail && b.trail.length > 0) {
+        b.trail.length = 0;
+      }
+
       b.vy += this.gravity * dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
 
+      // Side walls
       if (b.x - b.r < leftBound) {
         b.x = leftBound + b.r;
-        b.vx = Math.abs(b.vx) * 0.98 + 12;
+        b.vx = Math.abs(b.vx) * 0.98 + 14;
       } else if (b.x + b.r > rightBound) {
         b.x = rightBound - b.r;
-        b.vx = -Math.abs(b.vx) * 0.98 - 12;
+        b.vx = -Math.abs(b.vx) * 0.98 - 14;
       }
 
+      // Ceiling
       if (b.y - b.r < topBound) {
         b.y = topBound + b.r;
-        b.vy = Math.abs(b.vy) * 0.75;
+        b.vy = Math.abs(b.vy) * 0.78;
       }
 
+      // Floor / Active wall
       if (b.y + b.r >= floorY && b.vy > 0) {
         b.y = floorY - b.r;
 
         if (activeWall && !activeWall.broken) {
-          const jitter = 0.93 + Math.random() * 0.14;
+          const jitter = 0.94 + Math.random() * 0.12;
           b.vy = -this.bounceSpeed * jitter;
-          b.vx += (Math.random() - 0.5) * 44;
-          b.vx = Math.max(-210, Math.min(210, b.vx));
+          // Ensure lively horizontal sweep so lone balls bounce across the whole wall
+          if (Math.abs(b.vx) < 42) {
+            b.vx += (b.vx >= 0 ? 1 : -1) * (45 + Math.random() * 45);
+          } else {
+            b.vx += (Math.random() - 0.5) * 44;
+          }
+          b.vx = Math.max(-220, Math.min(220, b.vx));
 
-          activeWall.hp -= damagePerVisualHit;
+          activeWall.hp -= hitDamage;
           activeWall.flash = 1;
-          this.audio.playBounce(lane.side, lane.activeWallIndex, lane.logicalBalls);
+          this.audio.playBounce(lane.side, lane.activeWallIndex, lane.logicalBalls, lane.ballPower);
+
+          if (lane.ballPower >= 4) {
+            const waveR = Math.min(58, 16 + Math.log2(lane.ballPower) * 5.2);
+            this.shockwaves.spawn(b.x, floorY, waveR, lane.color.bright, 0.28);
+            this.shakeAmp = Math.min(3.8, Math.max(this.shakeAmp, Math.log2(lane.ballPower) * 0.35));
+          }
+
+          if (balls.length <= 16 && lane.ballPower >= 2) {
+            this.popups.spawn(b.x, floorY - 12, `-${Math.round(hitDamage)}`, lane.color.bright);
+          }
 
           if (lane.logicalBalls <= 80 || Math.random() < 0.25) {
-            this.sparks.emit(
-              b.x,
-              floorY,
-              (Math.random() - 0.5) * 95,
-              -40 - Math.random() * 90,
-              lane.color.bright,
-              2.0,
-              0.24
-            );
+            const sparkCount = lane.ballPower >= 16 ? 4 : 1;
+            for (let k = 0; k < sparkCount; k++) {
+              this.sparks.emit(
+                b.x,
+                floorY,
+                (Math.random() - 0.5) * (95 + sparkCount * 22),
+                -45 - Math.random() * 95,
+                lane.color.bright,
+                lane.ballPower >= 16 ? 2.8 : 2.0,
+                0.26
+              );
+            }
           }
 
           if (activeWall.hp <= 0) {
@@ -405,12 +567,50 @@ export class DuelSimulation {
         }
       }
     }
+
+    // 2D Elastic Ball-to-Ball Collisions when ball count is manageable (<= 120)
+    if (this.enableCollisions && balls.length > 1 && balls.length <= COLLISION_BALL_THRESHOLD) {
+      const n = balls.length;
+      for (let i = 0; i < n; i++) {
+        const a = balls[i];
+        for (let j = i + 1; j < n; j++) {
+          const b = balls[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const minDist = a.r + b.r;
+          const distSq = dx * dx + dy * dy;
+          if (distSq > 0.0001 && distSq < minDist * minDist) {
+            const dist = Math.sqrt(distSq);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = 0.5 * (minDist - dist);
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+
+            const dvx = a.vx - b.vx;
+            const dvy = a.vy - b.vy;
+            const vn = dvx * nx + dvy * ny;
+            if (vn > 0) {
+              const imp = vn * 0.94;
+              a.vx -= imp * nx;
+              a.vy -= imp * ny;
+              b.vx += imp * nx;
+              b.vy += imp * ny;
+            }
+          }
+        }
+      }
+    }
   }
 
   _breakWall(lane, wall) {
     wall.hp = 0;
     wall.broken = true;
-    this.sparks.emitWallBurst(lane.x + 14, lane.x + lane.w - 14, wall.y, lane.color.bright, 30);
+    this.sparks.emitWallBurst(lane.x + 14, lane.x + lane.w - 14, wall.y, lane.color.bright, 32);
+    this.shockwaves.spawn(lane.x + lane.w / 2, wall.y, 74, lane.color.primary, 0.38);
+    this.shakeAmp = Math.max(this.shakeAmp, 2.2);
     this.audio.playWallBreak(lane.side, wall.index);
 
     if (this.onWallBreak) {
@@ -439,14 +639,38 @@ export class DuelSimulation {
       return;
     }
 
+    const stepIdx = lane.activeWallIndex;
+
+    if (lane.cfg.target === 'power') {
+      // Single/fixed balls grow in hit power!
+      const oldPower = lane.ballPower;
+      const nextPower = computeNextValue(oldPower, lane.prevBallPower, stepIdx, lane.cfg);
+      lane.prevBallPower = oldPower;
+      lane.ballPower = nextPower;
+      lane.peakPower = Math.max(lane.peakPower, nextPower);
+
+      const newRadius = this._ballRadius(lane.balls.length, nextPower);
+      for (let i = 0; i < lane.balls.length; i++) {
+        lane.balls[i].r = newRadius;
+      }
+      this.popups.spawn(
+        lane.x + lane.w / 2,
+        wall.y - 18,
+        `PWR ${nextPower}!`,
+        '#ffffff'
+      );
+      return;
+    }
+
+    // Otherwise: grow ball count!
     const oldLogical = lane.logicalBalls;
-    const nextLogical = computeNextBallCount(oldLogical, lane.prevLogicalBalls, lane.cfg);
+    const nextLogical = computeNextValue(oldLogical, lane.prevLogicalBalls, stepIdx, lane.cfg);
     lane.prevLogicalBalls = oldLogical;
     lane.logicalBalls = nextLogical;
     lane.peakBalls = Math.max(lane.peakBalls, nextLogical);
 
     const targetVisual = Math.min(nextLogical, MAX_VISUAL_BALLS_PER_LANE);
-    const newRadius = this._ballRadiusForCount(targetVisual);
+    const newRadius = this._ballRadius(targetVisual, lane.ballPower);
 
     for (let i = 0; i < lane.balls.length; i++) {
       lane.balls[i].r = newRadius;
@@ -465,6 +689,7 @@ export class DuelSimulation {
         vx,
         vy,
         r: newRadius,
+        trail: [],
       });
     }
   }
@@ -474,14 +699,22 @@ export class DuelSimulation {
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
 
+    if (this.shakeAmp > 0.08 && this.state === 'running') {
+      const sx = (Math.random() - 0.5) * this.shakeAmp * 2;
+      const sy = (Math.random() - 0.5) * this.shakeAmp * 2;
+      ctx.translate(sx, sy);
+    }
+
     ctx.fillStyle = '#07090f';
-    ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+    ctx.fillRect(-6, -6, LOGICAL_W + 12, LOGICAL_H + 12);
 
     for (let i = 0; i < this.lanes.length; i++) {
       this._renderLane(ctx, this.lanes[i]);
     }
 
+    this.shockwaves.render(ctx);
     this.sparks.render(ctx);
+    this.popups.render(ctx);
     ctx.restore();
   }
 
@@ -504,7 +737,13 @@ export class DuelSimulation {
     ctx.fillStyle = topGlow;
     ctx.fill();
 
-    // Clip balls inside lane interior (KaTeX HTML overlay handles headers above y + 72)
+    // Subtle lane progress bar at bottom border
+    const progress = lane.activeWallIndex / Math.max(1, lane.walls.length);
+    if (progress > 0) {
+      ctx.fillStyle = `${color.primary}44`;
+      ctx.fillRect(x + 12, y + h - 5, (w - 24) * progress, 2.5);
+    }
+
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(x + 2, y + 72, w - 4, h - 74, 12);
@@ -552,25 +791,66 @@ export class DuelSimulation {
       ctx.fillText(hpStr, x + w / 2, wall.y - 6);
     }
 
+    const balls = lane.balls;
+
+    // Motion ribbons for low-count / powerhouse balls
+    if (balls.length <= 24) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        if (b.trail.length < 2) continue;
+        for (let t = 1; t < b.trail.length; t++) {
+          const frac = t / b.trail.length;
+          ctx.strokeStyle = color.primary;
+          ctx.globalAlpha = frac * 0.35;
+          ctx.lineWidth = Math.max(1.5, b.r * 1.15 * frac);
+          ctx.beginPath();
+          ctx.moveTo(b.trail[t - 1].x, b.trail[t - 1].y);
+          ctx.lineTo(b.trail[t].x, b.trail[t].y);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // Additive glow sprites
     const sprite = this._getSprite(lane.cfg.colorKey);
     ctx.globalCompositeOperation = 'lighter';
-    const balls = lane.balls;
     for (let i = 0; i < balls.length; i++) {
       const b = balls[i];
-      const drawR = b.r * 2.9;
+      const drawR = b.r * 2.8;
       ctx.drawImage(sprite, b.x - drawR, b.y - drawR, drawR * 2, drawR * 2);
     }
     ctx.globalCompositeOperation = 'source-over';
 
+    // Crisp power number printed inside Titan / powerhouse balls
+    if (lane.ballPower > 1 && balls.length <= 12) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        const label = String(lane.ballPower);
+        const fontSize = Math.max(9, Math.min(15, Math.round(b.r * 0.92)));
+        ctx.font = `900 ${fontSize}px JetBrains Mono, monospace`;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(5, 7, 13, 0.85)';
+        ctx.strokeText(label, b.x, b.y + 0.5);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(label, b.x, b.y + 0.5);
+      }
+    }
+
     if (lane.side === this.winnerSide) {
       const scale = Math.max(0.6, lane.winnerBannerScale);
-      const boxW = 166 * scale;
-      const boxH = 54 * scale;
+      const boxW = 172 * scale;
+      const boxH = 56 * scale;
       const cx = x + w / 2;
       const cy = y + h * 0.56;
 
       ctx.save();
-      ctx.fillStyle = 'rgba(9, 14, 24, 0.92)';
+      ctx.fillStyle = 'rgba(9, 14, 24, 0.93)';
       ctx.strokeStyle = color.primary;
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -582,7 +862,7 @@ export class DuelSimulation {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = `900 ${Math.round(22 * scale)}px Inter, sans-serif`;
-      ctx.fillText('WINNER', cx, cy - 3 * scale);
+      ctx.fillText('WINNER', cx, cy - 4 * scale);
 
       ctx.fillStyle = color.bright;
       ctx.font = `700 ${Math.round(11 * scale)}px JetBrains Mono, monospace`;

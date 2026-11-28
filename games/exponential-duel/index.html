@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Exponential Duel — ×3 vs +2 | Math Arcade</title>
+  <title>Exponential Duel — Math vs Math | Math Arcade</title>
   <link rel="stylesheet" href="../../shared/vendor/katex/katex.min.css" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -32,11 +32,11 @@
       </div>
 
       <div class="topbar-right">
-        <button id="btnPresetCycle" class="btn-pill preset-pill" type="button" title="Cycle Matchup Presets [L1 / R1]">
+        <button id="btnPresetCycle" class="btn-pill preset-pill" type="button" title="Cycle Math vs Math Presets [L1 / R1]">
           <span id="presetBadgeText"></span>
         </button>
 
-        <button id="btnCustomize" class="btn-pill" type="button" title="Rule Lab & Presets [C / △]">
+        <button id="btnCustomize" class="btn-pill" type="button" title="Math vs Math Lab [C / △]">
           <span class="gp-dot gp-tri">△</span>
           <span class="hide-sm">Lab</span>
         </button>
@@ -60,7 +60,7 @@
     <!-- Main Dual-Lane Simulation Canvas + Synced KaTeX Header Overlays -->
     <main class="arena-stage">
       <div class="canvas-frame">
-        <canvas id="duelCanvas" aria-label="Exponential vs Linear Bouncing Balls Race"></canvas>
+        <canvas id="duelCanvas" aria-label="Math vs Math Bouncing Balls Arena"></canvas>
 
         <div id="arenaHeaderOverlay" class="arena-header-overlay">
           <div id="arenaTopBanner" class="arena-top-pill"></div>
@@ -82,7 +82,7 @@
             <button id="btnHeroStart" class="start-cta-btn gp-focused" type="button">
               <span>▶ START RACE</span>
             </button>
-            <div class="start-cta-hint" data-katex-mixed>Press <b>Space</b> or <b>✕</b> to watch · <b>Options / Esc</b> for Menu</div>
+            <div class="start-cta-hint" data-katex-mixed>Press <b>Space</b> or <b>✕</b> to watch · <b>L1/R1</b> Presets · <b>Options</b> Menu</div>
           </div>
         </div>
 
@@ -95,7 +95,7 @@
     <footer class="telemetry-bar">
       <div class="lane-stat">
         <span class="dot-swatch" id="leftSwatch" style="color: #c084fc; background: #c084fc;"></span>
-        <span>Balls: <span id="leftBallsVal" class="stat-value"></span></span>
+        <span id="leftStatVal" class="stat-value"></span>
         <span class="stat-formula" id="leftFormula"></span>
       </div>
 
@@ -103,7 +103,7 @@
 
       <div class="lane-stat">
         <span class="stat-formula" id="rightFormula"></span>
-        <span>Balls: <span id="rightBallsVal" class="stat-value"></span></span>
+        <span id="rightStatVal" class="stat-value"></span>
         <span class="dot-swatch" id="rightSwatch" style="color: #4ade80; background: #4ade80;"></span>
       </div>
     </footer>
@@ -116,7 +116,7 @@
         <h2 id="pauseTitle">إيقاف مؤقت — قائمة التحكم ⏸</h2>
         <button id="btnClosePause" class="modal-close" type="button" aria-label="Close">&times;</button>
       </div>
-      <p id="pauseSubtitle" class="modal-sub" data-katex-mixed>تحكّم في السيناريو أو سرعة السباق أو عد إلى Hub.</p>
+      <p id="pauseSubtitle" class="modal-sub" data-katex-mixed>تحكّم في المواجهة الرياضية أو الفيزياء أو عد إلى Hub.</p>
 
       <div class="pause-stack">
         <button type="button" class="pause-menu-btn primary gp-focused" id="btnPauseResume">
@@ -134,13 +134,18 @@
           <span class="pause-key-hint">[◀ ▶ / R2]</span>
         </button>
 
+        <button type="button" class="pause-menu-btn" id="btnPauseCollisions">
+          <span id="pauseCollisionsLabel">تصادم الكرات المرن: مفعل</span>
+          <span class="pause-key-hint">[✕ / ◀ ▶]</span>
+        </button>
+
         <button type="button" class="pause-menu-btn" id="btnPauseAudio">
           <span id="pauseAudioLabel">الصوت التوليدي ASMR: مفعل</span>
           <span class="pause-key-hint">[M / Select]</span>
         </button>
 
         <button type="button" class="pause-menu-btn" id="btnPauseLab">
-          <span>🧪 فتح مختبر القواعد والجدران</span>
+          <span>🧪 فتح مختبر Math vs Math</span>
           <span class="pause-key-hint">[△ / C]</span>
         </button>
 
@@ -164,11 +169,11 @@
     </div>
   </div>
 
-  <!-- Presets & Custom Sandbox Modal -->
+  <!-- Presets & Custom Math vs Math Lab Modal -->
   <div id="labModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="labModalTitle">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="labModalTitle">Matchup Presets &amp; Rule Lab</h2>
+        <h2 id="labModalTitle" data-katex-mixed>Math vs Math Lab — Presets &amp; Physics</h2>
         <button id="btnCloseLab" class="modal-close" type="button" aria-label="Close">&times;</button>
       </div>
 
@@ -178,20 +183,28 @@
         <div class="lane-box">
           <h3 style="color: #c084fc;" data-katex-mixed>LEFT LANE ($u_n$)</h3>
           <label class="field-row">
-            <span>Rule</span>
+            <span>Growth Target</span>
+            <select id="leftTarget" class="lab-focusable">
+              <option value="count">Multiply Balls (Count)</option>
+              <option value="power">1 Titan Ball (Power)</option>
+            </select>
+          </label>
+          <label class="field-row">
+            <span>Math Law</span>
             <select id="leftRuleType" class="lab-focusable">
-              <option value="mul">Multiply (×k)</option>
-              <option value="add">Add (+d)</option>
-              <option value="fib">Fibonacci</option>
+              <option value="mul">Exponential (×k)</option>
+              <option value="add">Linear (+d)</option>
+              <option value="quad">Quadratic (n²)</option>
+              <option value="fib">Fibonacci (Fₙ)</option>
             </select>
           </label>
           <label class="field-row">
             <span data-katex-mixed>Factor / Step ($k$ or $d$)</span>
-            <input id="leftRuleValue" class="lab-focusable" type="number" min="1" max="10" value="3" />
+            <input id="leftRuleValue" class="lab-focusable" type="number" min="1" max="30" value="3" />
           </label>
           <label class="field-row">
-            <span data-katex-mixed>Start Balls ($u_0$)</span>
-            <input id="leftStartBalls" class="lab-focusable" type="number" min="1" max="100" value="1" />
+            <span data-katex-mixed>Start Value ($u_0$)</span>
+            <input id="leftStartValue" class="lab-focusable" type="number" min="1" max="100" value="1" />
           </label>
           <label class="field-row">
             <span>Color</span>
@@ -208,20 +221,28 @@
         <div class="lane-box">
           <h3 style="color: #4ade80;" data-katex-mixed>RIGHT LANE ($v_n$)</h3>
           <label class="field-row">
-            <span>Rule</span>
+            <span>Growth Target</span>
+            <select id="rightTarget" class="lab-focusable">
+              <option value="count">Multiply Balls (Count)</option>
+              <option value="power">1 Titan Ball (Power)</option>
+            </select>
+          </label>
+          <label class="field-row">
+            <span>Math Law</span>
             <select id="rightRuleType" class="lab-focusable">
-              <option value="add">Add (+d)</option>
-              <option value="mul">Multiply (×k)</option>
-              <option value="fib">Fibonacci</option>
+              <option value="add">Linear (+d)</option>
+              <option value="mul">Exponential (×k)</option>
+              <option value="quad">Quadratic (n²)</option>
+              <option value="fib">Fibonacci (Fₙ)</option>
             </select>
           </label>
           <label class="field-row">
             <span data-katex-mixed>Factor / Step ($k$ or $d$)</span>
-            <input id="rightRuleValue" class="lab-focusable" type="number" min="1" max="20" value="2" />
+            <input id="rightRuleValue" class="lab-focusable" type="number" min="1" max="30" value="2" />
           </label>
           <label class="field-row">
-            <span data-katex-mixed>Start Balls ($v_0$)</span>
-            <input id="rightStartBalls" class="lab-focusable" type="number" min="1" max="100" value="12" />
+            <span data-katex-mixed>Start Value ($v_0$)</span>
+            <input id="rightStartValue" class="lab-focusable" type="number" min="1" max="100" value="12" />
           </label>
           <label class="field-row">
             <span>Color</span>
@@ -252,7 +273,7 @@
       </div>
 
       <div class="modal-actions">
-        <span class="lab-gp-hint">🎮 ▲▼ Navigate · ◀▶ Adjust Value · ✕ Confirm · ◯ Back</span>
+        <span class="lab-gp-hint">🎮 ▲▼ Navigate · ◀▶ Adjust · ✕ Confirm · ◯ Back</span>
         <div style="display:flex; gap:0.55rem;">
           <button id="btnApplyCustom" class="btn-pill btn-start lab-focusable" type="button">Apply &amp; Start</button>
           <button id="btnCancelLab" class="btn-pill lab-focusable" type="button">Cancel</button>

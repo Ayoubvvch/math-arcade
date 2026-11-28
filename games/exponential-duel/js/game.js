@@ -1,7 +1,7 @@
 /**
- * Exponential Duel — Main Controller
- * Full DualSense / Xbox / Keyboard Navigation, Pause Menu (Options/Start/Esc),
- * Rule Lab Controller Editing, and 100% KaTeX Mathematical Typesetting.
+ * Exponential Duel (Math vs Math) — Main Controller
+ * Full DualSense / Xbox / Keyboard Navigation, Pause Menu, Rule Lab,
+ * Count vs Power Physics Modes, and 100% KaTeX Mathematical Typesetting.
  */
 
 import { gamepad } from '../../../shared/gamepad.js';
@@ -32,7 +32,6 @@ class ExponentialDuelApp {
     this.labFocusIdx = 0;
     this.lastClockSlot = -1;
 
-    // Directional repeat state for controller
     this.lastDir = null;
     this.nextDirAt = 0;
 
@@ -62,8 +61,8 @@ class ExponentialDuelApp {
 
     this.leftSwatch = document.getElementById('leftSwatch');
     this.rightSwatch = document.getElementById('rightSwatch');
-    this.leftBallsVal = document.getElementById('leftBallsVal');
-    this.rightBallsVal = document.getElementById('rightBallsVal');
+    this.leftStatVal = document.getElementById('leftStatVal');
+    this.rightStatVal = document.getElementById('rightStatVal');
     this.leftFormula = document.getElementById('leftFormula');
     this.rightFormula = document.getElementById('rightFormula');
     this.raceClock = document.getElementById('raceClock');
@@ -74,6 +73,7 @@ class ExponentialDuelApp {
     this.pauseResumeLabel = document.getElementById('pauseResumeLabel');
     this.pausePresetLabel = document.getElementById('pausePresetLabel');
     this.pauseSpeedLabel = document.getElementById('pauseSpeedLabel');
+    this.pauseCollisionsLabel = document.getElementById('pauseCollisionsLabel');
     this.pauseAudioLabel = document.getElementById('pauseAudioLabel');
 
     this.labModal = document.getElementById('labModal');
@@ -240,6 +240,12 @@ class ExponentialDuelApp {
     this.renderKaTeX(this.speedLabel, `${mult}\\times`);
   }
 
+  toggleCollisions() {
+    this.audio.playClick();
+    this.sim.enableCollisions = !this.sim.enableCollisions;
+    this.refreshPauseLabels();
+  }
+
   toggleAudio() {
     this.audio.init();
     const muted = this.audio.toggleMute();
@@ -264,13 +270,19 @@ class ExponentialDuelApp {
     }
   }
 
+  _formatLaneTelemetryMixed(lane) {
+    if (lane.cfg.target === 'power') {
+      return `Power: $${lane.ballPower.toLocaleString('en-US')}$`;
+    }
+    return `Balls: $${lane.logicalBalls.toLocaleString('en-US')}$`;
+  }
+
   updateTelemetry(forceClock = false) {
     if (!this.sim.lanes || this.sim.lanes.length < 2) return;
     const [left, right] = this.sim.lanes;
-    this.renderKaTeX(this.leftBallsVal, left.logicalBalls.toLocaleString('en-US'));
-    this.renderKaTeX(this.rightBallsVal, right.logicalBalls.toLocaleString('en-US'));
+    this.renderMixed(this.leftStatVal, this._formatLaneTelemetryMixed(left));
+    this.renderMixed(this.rightStatVal, this._formatLaneTelemetryMixed(right));
 
-    // Update KaTeX clock cleanly at 20Hz (0.05s slots) to avoid 60fps DOM thrash
     const slot = Math.floor(this.sim.elapsed * 20);
     if (forceClock || slot !== this.lastClockSlot) {
       this.lastClockSlot = slot;
@@ -284,9 +296,18 @@ class ExponentialDuelApp {
     const winRule = formatRuleMixed(winnerLane.cfg);
     const header = `🏆 فاز ${winName} (${winRule}) خلال $t = ${winnerLane.finishTime.toFixed(2)}\\,\\text{s}$!`;
 
+    const leftPeak =
+      left.cfg.target === 'power'
+        ? `P_{\\max}=${left.peakPower}`
+        : `N_{\\max}=${left.peakBalls}`;
+    const rightPeak =
+      right.cfg.target === 'power'
+        ? `P_{\\max}=${right.peakPower}`
+        : `N_{\\max}=${right.peakBalls}`;
+
     const note = this.activeConfig.note
       ? `${header} — ${this.activeConfig.note}`
-      : `${header} | ذروة الكرات: $${left.peakBalls.toLocaleString('en-US')}$ مقابل $${right.peakBalls.toLocaleString('en-US')}$`;
+      : `${header} | الذروة: $${leftPeak}$ مقابل $${rightPeak}$`;
 
     this.renderMixed(this.insightBanner, note);
     this.insightBanner.classList.add('visible');
@@ -346,6 +367,9 @@ class ExponentialDuelApp {
     );
     this.renderMixed(this.pausePresetLabel, `السيناريو: ${presetName}`);
     this.renderMixed(this.pauseSpeedLabel, `سرعة المحاكاة: $${mult}\\times$`);
+    this.pauseCollisionsLabel.textContent = this.sim.enableCollisions
+      ? 'تصادم الكرات المرن: مفعل ✓'
+      : 'تصادم الكرات المرن: معطل';
     this.pauseAudioLabel.textContent = this.audio.muted
       ? 'الصوت التوليدي ASMR: مكتوم 🔇'
       : 'الصوت التوليدي ASMR: مفعل 🔊';
@@ -482,14 +506,16 @@ class ExponentialDuelApp {
   }
 
   syncLabInputs() {
+    document.getElementById('leftTarget').value = this.activeConfig.left.target || 'count';
     document.getElementById('leftRuleType').value = this.activeConfig.left.ruleType;
     document.getElementById('leftRuleValue').value = this.activeConfig.left.value;
-    document.getElementById('leftStartBalls').value = this.activeConfig.left.startBalls;
+    document.getElementById('leftStartValue').value = this.activeConfig.left.startValue;
     document.getElementById('leftColorKey').value = this.activeConfig.left.colorKey;
 
+    document.getElementById('rightTarget').value = this.activeConfig.right.target || 'count';
     document.getElementById('rightRuleType').value = this.activeConfig.right.ruleType;
     document.getElementById('rightRuleValue').value = this.activeConfig.right.value;
-    document.getElementById('rightStartBalls').value = this.activeConfig.right.startBalls;
+    document.getElementById('rightStartValue').value = this.activeConfig.right.startValue;
     document.getElementById('rightColorKey').value = this.activeConfig.right.colorKey;
 
     document.getElementById('wallCountInput').value = this.activeConfig.walls.length;
@@ -506,22 +532,31 @@ class ExponentialDuelApp {
     const baseHp = Math.round(clamp(document.getElementById('wallBaseHpInput').value, 5, 200, 29));
     const ratio = clamp(document.getElementById('wallRatioInput').value, 1.0, 2.5, 1.45);
 
+    const leftTarget = document.getElementById('leftTarget').value;
+    const leftStart = Math.round(clamp(document.getElementById('leftStartValue').value, 1, 100, 1));
+    const rightTarget = document.getElementById('rightTarget').value;
+    const rightStart = Math.round(clamp(document.getElementById('rightStartValue').value, 1, 100, 12));
+
     this.activeConfig = {
       id: 'custom-lab',
-      name: 'Custom Lab',
+      name: 'Custom Math vs Math',
       badge: 'CUSTOM LAB',
       subtitleMixed: `CUSTOM $\\bullet$ $${wallCount}$ walls ($H_0 = ${baseHp},\\, r = ${ratio.toFixed(2)}$)`,
       walls: generateWallLadder(wallCount, baseHp, ratio),
       left: {
+        target: leftTarget,
         ruleType: document.getElementById('leftRuleType').value,
-        value: Math.round(clamp(document.getElementById('leftRuleValue').value, 1, 20, 3)),
-        startBalls: Math.round(clamp(document.getElementById('leftStartBalls').value, 1, 100, 1)),
+        value: Math.round(clamp(document.getElementById('leftRuleValue').value, 1, 30, 3)),
+        startValue: leftStart,
+        ballCount: leftTarget === 'power' ? 1 : leftStart,
         colorKey: document.getElementById('leftColorKey').value,
       },
       right: {
+        target: rightTarget,
         ruleType: document.getElementById('rightRuleType').value,
         value: Math.round(clamp(document.getElementById('rightRuleValue').value, 1, 30, 2)),
-        startBalls: Math.round(clamp(document.getElementById('rightStartBalls').value, 1, 100, 12)),
+        startValue: rightStart,
+        ballCount: rightTarget === 'power' ? 1 : rightStart,
         colorKey: document.getElementById('rightColorKey').value,
       },
       note: '',
@@ -560,6 +595,7 @@ class ExponentialDuelApp {
       this.applyPreset(this.presetIndex + 1, false);
     });
     document.getElementById('btnPauseSpeed').addEventListener('click', () => this.cycleSpeed(1));
+    document.getElementById('btnPauseCollisions').addEventListener('click', () => this.toggleCollisions());
     document.getElementById('btnPauseAudio').addEventListener('click', () => this.toggleAudio());
     document.getElementById('btnPauseLab').addEventListener('click', () => this.openLab());
     document.getElementById('btnPauseRestart').addEventListener('click', () => {
@@ -601,6 +637,7 @@ class ExponentialDuelApp {
           const delta = e.key === 'ArrowRight' ? 1 : -1;
           const focused = items[this.pauseFocusIdx];
           if (focused?.id === 'btnPauseSpeed') this.cycleSpeed(delta);
+          else if (focused?.id === 'btnPauseCollisions') this.toggleCollisions();
           else this.applyPreset(this.presetIndex + delta, false);
         } else if (e.key === 'Enter' || e.code === 'Space') {
           e.preventDefault();
@@ -704,7 +741,6 @@ class ExponentialDuelApp {
 
     const dir = this._readDirectionEdge(now);
 
-    // 1. PAUSE MODAL CONTROLS
     if (this.isPauseOpen()) {
       const items = this.getPauseItems();
       if (gamepad.isJustPressed('circle') || gamepad.isJustPressed('start')) {
@@ -722,6 +758,8 @@ class ExponentialDuelApp {
         const focused = items[this.pauseFocusIdx];
         if (focused?.id === 'btnPauseSpeed') {
           this.cycleSpeed(delta);
+        } else if (focused?.id === 'btnPauseCollisions') {
+          this.toggleCollisions();
         } else {
           this.applyPreset(this.presetIndex + delta, false);
         }
@@ -741,7 +779,6 @@ class ExponentialDuelApp {
       return;
     }
 
-    // 2. RULE LAB MODAL CONTROLS
     if (this.isLabOpen()) {
       const items = this.getLabFocusables();
       if (gamepad.isJustPressed('circle')) {
@@ -784,8 +821,6 @@ class ExponentialDuelApp {
       return;
     }
 
-    // 3. MAIN ARENA CONTROLS
-    // Start / Options ALWAYS opens the Pause Menu!
     if (gamepad.isJustPressed('start')) {
       gamepad.triggerHaptic(40, 0.25, 0.25);
       this.openPauseMenu();

@@ -1,7 +1,7 @@
 /**
- * Exponential Duel — Zero-Asset Web Audio ASMR Synthesizer
- * Generates crisp pentatonic marimba/kalimba bounce plucks with stereo panning,
- * polyphony throttling, and DynamicsCompressor so even 1,000+ balls sound smooth.
+ * Exponential Duel (Math vs Math) — Zero-Asset Web Audio ASMR Synthesizer
+ * Pentatonic marimba/kalimba plucks with stereo panning, polyphony throttling,
+ * and weight-aware sub-bass impact for high-power Titan balls.
  */
 
 const PENTATONIC_HZ = [
@@ -69,15 +69,14 @@ export class DuelAudio {
   }
 
   /**
-   * ASMR marimba-like pluck on wall bounce
+   * ASMR marimba-like pluck on wall bounce, with deeper bass punch for high-power balls
    */
-  playBounce(side = 'left', wallIndex = 0, ballCount = 1) {
+  playBounce(side = 'left', wallIndex = 0, ballCount = 1, power = 1) {
     if (this.muted) return;
     if (!this.ctx || this.ctx.state !== 'running') return;
     if (this.activeVoices >= this.maxVoices) return;
 
     const nowMs = performance.now();
-    // Rate-limit per lane so dense avalanches sound shimmering, never noisy
     const minInterval = ballCount > 40 ? 22 : 16;
     if (nowMs - this.lastLaneTrigger[side] < minInterval) return;
     this.lastLaneTrigger[side] = nowMs;
@@ -97,7 +96,6 @@ export class DuelAudio {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, now);
 
-    // Subtle percussive mallet transient (2x harmonic)
     oscOver.type = 'triangle';
     oscOver.frequency.setValueAtTime(freq * 2, now);
 
@@ -115,13 +113,32 @@ export class DuelAudio {
     oscOver.connect(overGain);
     overGain.connect(gain);
 
-    if (typeof this.ctx.createStereoPanner === 'function') {
-      const panner = this.ctx.createStereoPanner();
-      panner.pan.setValueAtTime(side === 'left' ? -0.35 : 0.35, now);
-      gain.connect(panner);
-      panner.connect(this.compressor);
-    } else {
-      gain.connect(this.compressor);
+    const targetNode =
+      typeof this.ctx.createStereoPanner === 'function'
+        ? (() => {
+            const p = this.ctx.createStereoPanner();
+            p.pan.setValueAtTime(side === 'left' ? -0.35 : 0.35, now);
+            p.connect(this.compressor);
+            return p;
+          })()
+        : this.compressor;
+
+    gain.connect(targetNode);
+
+    // Titan ball heavy bass thump when power >= 4
+    if (power >= 4 && this.activeVoices < this.maxVoices - 1) {
+      const weight = Math.min(1, Math.log2(power) / 9);
+      const sub = this.ctx.createOscillator();
+      const subG = this.ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(125 - weight * 45, now);
+      sub.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+      subG.gain.setValueAtTime(0.08 + weight * 0.1, now);
+      subG.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      sub.connect(subG);
+      subG.connect(targetNode);
+      sub.start(now);
+      sub.stop(now + 0.13);
     }
 
     this.activeVoices++;
@@ -135,9 +152,6 @@ export class DuelAudio {
     oscOver.stop(now + 0.04);
   }
 
-  /**
-   * Satisfying glassy shatter + bass punch on wall break
-   */
   playWallBreak(side = 'left', wallIndex = 0) {
     if (this.muted) return;
     this.init();
@@ -146,7 +160,6 @@ export class DuelAudio {
     const now = this.ctx.currentTime;
     const pan = side === 'left' ? -0.3 : 0.3;
 
-    // Warm sub-bass thump
     const bass = this.ctx.createOscillator();
     const bassGain = this.ctx.createGain();
     bass.type = 'sine';
@@ -156,7 +169,6 @@ export class DuelAudio {
     bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
     bass.connect(bassGain);
 
-    // Shimmer triad
     const rootIdx = Math.min(PENTATONIC_HZ.length - 4, wallIndex + 2);
     const notes = [PENTATONIC_HZ[rootIdx], PENTATONIC_HZ[rootIdx + 2], PENTATONIC_HZ[rootIdx + 3]];
 
@@ -189,9 +201,6 @@ export class DuelAudio {
     });
   }
 
-  /**
-   * Euphoric victory chord when WINNER triggers
-   */
   playVictory() {
     if (this.muted) return;
     this.init();
