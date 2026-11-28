@@ -14,7 +14,7 @@
   <!-- TOP HUD -->
   <header class="hud-bar" id="hudBar">
     <div class="hud-group hud-stats glass-panel">
-      <div class="world-pill" id="hudWorldLabel">المستوى 1: وادي ln</div>
+      <div class="world-pill" id="hudWorldLabel" data-katex-mixed>المستوى $1$: وادي $\ln(x)$</div>
 
       <div class="stat-chip hearts-chip" title="قلوب الحياة">
         <span id="hudHearts" class="hearts-icons">❤️❤️❤️</span>
@@ -43,7 +43,7 @@
       </div>
 
       <div class="stat-chip coord-chip" id="hudCoordChip" title="إحداثياتك الحية على المنحنى">
-        <span id="hudCoordMath" class="math-ltr">x=1, ln(1)=0</span>
+        <span id="hudCoordMath" class="math-ltr" data-katex="x=1,\; \ln(1)=0"></span>
       </div>
     </div>
 
@@ -115,9 +115,9 @@
     <div class="modal-card start-card glass-panel">
       <div class="start-hero">
         <div class="hero-badge">🎓 الثانية باكالوريا علوم فيزيائية • من البداية</div>
-        <h1 class="modal-title" id="startTitle">مغامرة <span>ln</span> و <span>eˣ</span> و <span>التكامل ∫</span></h1>
-        <p class="modal-lead">
-          تعلّم هذه المفاهيم لأول مرة بطريقة بسيطة وممتعة مثل <strong>Super Mario</strong>! اجرِ، اقفز على المكعبات <span class="q-inline">?</span> لتكتشف القواعد من الصفر، تسلّق السلالم، طِر بأجنحة <span data-katex="e^x"></span>، وحلّ الألغاز لتصل إلى راية النهاية!
+        <h1 class="modal-title" id="startTitle" data-katex-mixed>مغامرة <span>$\ln$</span> و <span>$e^x$</span> و <span>التكامل $\int$</span></h1>
+        <p class="modal-lead" data-katex-mixed>
+          تعلّم هذه المفاهيم لأول مرة بطريقة بسيطة وممتعة مثل <strong>Super Mario</strong>! اجرِ، اقفز على المكعبات <span class="q-inline">?</span> لتكتشف القواعد من الصفر، تسلّق السلالم، طِر بأجنحة $e^x$، وحلّ الألغاز لتصل إلى راية النهاية!
         </p>
       </div>
 
@@ -127,7 +127,7 @@
 
       <div class="quick-how-row">
         <div class="how-chip">❓ اضرب مكعبات <strong>?</strong> من الأسفل لتفهم الدرس خطوة بخطوة</div>
-        <div class="how-chip">🪜 اصعد السلالم بـ <strong>▲ ▼</strong> واحمل <strong>🪽 أجنحة eˣ</strong> للطيران</div>
+        <div class="how-chip" data-katex-mixed>🪜 اصعد السلالم بـ <strong>▲ ▼</strong> واحمل <strong>🪽 أجنحة $e^x$</strong> للطيران</div>
         <div class="how-chip">🧩 اختر المكعب الصحيح لفتح الجسور والأبواب دون خوف من الخطأ</div>
       </div>
 
@@ -198,7 +198,7 @@
         <div class="gate-slider-row hidden" id="gateSliderRow">
           <label for="gateSlider" id="gateSliderLabel">حرّك المستطيلات لترى المساحة:</label>
           <input type="range" id="gateSlider" min="1" max="12" value="4" />
-          <span class="math-ltr" id="gateSliderVal">n = 4</span>
+          <span class="math-ltr" id="gateSliderVal" data-katex="n = 4"></span>
         </div>
       </div>
 
@@ -248,10 +248,10 @@
       </div>
 
       <div class="notebook-tabs" id="notebookTabs">
-        <button type="button" class="arcade-btn nb-tab active" data-tab="ln">1. الدالة ln(x)</button>
-        <button type="button" class="arcade-btn nb-tab" data-tab="exp">2. الدالة الأسية eˣ</button>
-        <button type="button" class="arcade-btn nb-tab" data-tab="integral">3. التكامل ∫</button>
-        <button type="button" class="arcade-btn nb-tab" data-tab="cheatsheet">4. ملخص القواعد</button>
+        <button type="button" class="arcade-btn nb-tab active" data-tab="ln" data-katex-mixed>$1$. الدالة $\ln(x)$</button>
+        <button type="button" class="arcade-btn nb-tab" data-tab="exp" data-katex-mixed>$2$. الدالة الأسية $e^x$</button>
+        <button type="button" class="arcade-btn nb-tab" data-tab="integral" data-katex-mixed>$3$. التكامل $\int$</button>
+        <button type="button" class="arcade-btn nb-tab" data-tab="cheatsheet" data-katex-mixed>$4$. ملخص القواعد</button>
       </div>
 
       <div class="notebook-content" id="notebookContent">

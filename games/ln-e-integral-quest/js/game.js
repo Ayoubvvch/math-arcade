@@ -191,12 +191,13 @@
       const starsStr = rec ? '⭐'.repeat(rec.stars) : 'جديد';
       btn.innerHTML = `
         <div class="world-card-top">
-          <span class="world-card-title">${w.title}</span>
+          <span class="world-card-title"></span>
           <span class="world-card-badge">${w.badge}</span>
         </div>
         <div class="world-card-desc"></div>
         <div class="world-card-meta">${rec ? `مكتمل (${starsStr})` : 'جاهز للاستكشاف من الصفر'}</div>
       `;
+      setMixed(btn.querySelector('.world-card-title'), w.title);
       setMixed(btn.querySelector('.world-card-desc'), w.desc);
       btn.addEventListener('click', () => {
         window.QuestAudio?.playUiTick?.();
@@ -208,7 +209,7 @@
     const lbl = document.getElementById('btnStartLabel');
     if (lbl) {
       const sel = window.QUEST_WORLDS.find(w => w.id === state.selectedWorldId);
-      lbl.textContent = `ابدأ ${sel ? sel.shortTitle : 'المستوى 1'}`;
+      setMixed(lbl, `ابدأ ${sel ? sel.shortTitle : 'المستوى $1$'}`);
     }
   }
 
@@ -333,7 +334,7 @@
     const step = list[state.gateStepIdx];
     if (!step) return;
 
-    document.getElementById('gateWorldBadge').textContent = `🏰 لغز ${state.world.shortTitle}`;
+    setMixed(document.getElementById('gateWorldBadge'), `🏰 لغز ${state.world.shortTitle}`);
     document.getElementById('gateStepBadge').textContent = `التحدي ${state.gateStepIdx + 1} / ${list.length}`;
     setMixed(document.getElementById('gatePrompt'), step.prompt);
     setMixed(document.getElementById('gateHintBox'), step.hint);
@@ -350,7 +351,7 @@
     if (step.hasRiemannSlider && sliderRow && slider) {
       sliderRow.classList.remove('hidden');
       slider.value = '6';
-      document.getElementById('gateSliderVal').textContent = 'n = 6';
+      window.MathKaTeX?.renderLatex?.(document.getElementById('gateSliderVal'), 'n = 6');
       window.drawLessonDiagram(gateCvs, step.visualType, 6);
     } else {
       sliderRow?.classList.add('hidden');
@@ -484,11 +485,13 @@
     saveProgress();
 
     document.getElementById('victoryStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-    document.getElementById('victoryTitle').textContent = `أنهيت ${state.world.shortTitle}! 🎉`;
-    document.getElementById('victorySubtitle').textContent =
+    setMixed(document.getElementById('victoryTitle'), `أنهيت ${state.world.shortTitle}! 🎉`);
+    setMixed(
+      document.getElementById('victorySubtitle'),
       state.world.id < 4
         ? 'عمل رائع! لقد فهمت مفاهيم هذا العالم ويمكنك الانتقال الآن للمستوى التالي.'
-        : 'مبروك! لقد أكملت كل المستويات الأربعة من الصفر وأصبحت مستعداً لتمارين 2BAC علوم فيزيائية!';
+        : 'مبروك! لقد أكملت كل المستويات الأربعة من الصفر وأصبحت مستعداً لتمارين $\\text{2BAC}$ علوم فيزيائية!'
+    );
 
     document.getElementById('vCoins').textContent = `${coinsGot} / ${totalCoins}`;
     document.getElementById('vLessons').textContent = `${lessonsGot} / ${totalLessons}`;
@@ -503,9 +506,12 @@
 
     const nextBtnLbl = document.getElementById('btnNextLevelLabel');
     if (nextBtnLbl) {
-      nextBtnLbl.textContent = state.world.id < 4
-        ? `المستوى ${state.world.id + 1}: ${window.QUEST_WORLDS[state.world.id].shortTitle} ▶`
-        : 'إعادة المغامرة من المستوى 1 🔄';
+      setMixed(
+        nextBtnLbl,
+        state.world.id < 4
+          ? `المستوى $${state.world.id + 1}$: ${window.QUEST_WORLDS[state.world.id].shortTitle} ▶`
+          : 'إعادة المغامرة من المستوى $1$ 🔄'
+      );
     }
 
     document.getElementById('victoryModal')?.classList.remove('hidden');
@@ -923,7 +929,7 @@
         state.score += 120;
         window.QuestAudio?.playPuzzleSolved?.();
         spawnParticles(wg.x, wg.y, 20, '#fde047', 200);
-        showToast('🪽 حصلت على أجنحة eˣ! اضغط أو استمر بالضغط على [Space / ✕] في الهواء للطيران!', false, 4.8);
+        showToast('🪽 حصلت على أجنحة $e^x$! اضغط أو استمر بالضغط على [Space / ✕] في الهواء للطيران!', false, 4.8);
       }
     }
 
@@ -1013,7 +1019,7 @@
     const wLabel = w.shortTitle;
     if (hudCache.wLabel !== wLabel) {
       hudCache.wLabel = wLabel;
-      document.getElementById('hudWorldLabel').textContent = wLabel;
+      setMixed(document.getElementById('hudWorldLabel'), wLabel);
     }
 
     const heartsStr = '❤️'.repeat(h.hearts) + '🖤'.repeat(Math.max(0, h.maxHearts - h.hearts));
@@ -1051,22 +1057,27 @@
       }
     }
 
-    // Live Math Coordinate Badge
+    // Live Math Coordinate Badge (100% KaTeX, memoized by MathKaTeX cache)
     const xScaled = Math.max(0.2, 1 + (h.x - 120) / 520);
-    let coordStr = '';
+    let coordLatex = '';
     if (w.id === 1) {
-      coordStr = `x=${xScaled.toFixed(1)}, ln(x)=${Math.log(xScaled).toFixed(2)}`;
+      coordLatex = `x=${xScaled.toFixed(1)},\\; \\ln(x)=${Math.log(xScaled).toFixed(2)}`;
     } else if (w.id === 2) {
       const xt = (h.x - 120) / 800;
-      coordStr = `x=${xt.toFixed(1)}, eˣ=${Math.exp(xt).toFixed(2)}`;
+      coordLatex = `x=${xt.toFixed(1)},\\; e^x=${Math.exp(xt).toFixed(2)}`;
     } else if (w.id === 3) {
-      coordStr = `∫₁^${xScaled.toFixed(1)} (1/t)dt = ${Math.log(xScaled).toFixed(2)}`;
+      coordLatex = `\\int_1^{${xScaled.toFixed(1)}} \\frac{1}{t}\\,dt = ${Math.log(xScaled).toFixed(2)}`;
     } else {
-      coordStr = `x=${xScaled.toFixed(1)}, eˣ·ln(x) ready`;
+      coordLatex = `x=${xScaled.toFixed(1)},\\; e^x\\ln(x)=${(Math.exp(xScaled) * Math.log(xScaled)).toFixed(2)}`;
     }
-    if (hudCache.coord !== coordStr) {
-      hudCache.coord = coordStr;
-      document.getElementById('hudCoordMath').textContent = coordStr;
+    if (hudCache.coord !== coordLatex) {
+      hudCache.coord = coordLatex;
+      const coordEl = document.getElementById('hudCoordMath');
+      if (window.MathKaTeX?.renderLatex) {
+        window.MathKaTeX.renderLatex(coordEl, coordLatex, false);
+      } else if (coordEl) {
+        coordEl.textContent = coordLatex;
+      }
     }
 
     // Context interact prompt
@@ -1112,7 +1123,7 @@
 
   document.getElementById('gateSlider')?.addEventListener('input', (e) => {
     const val = parseInt(e.target.value, 10) || 4;
-    document.getElementById('gateSliderVal').textContent = `n = ${val}`;
+    window.MathKaTeX?.renderLatex?.(document.getElementById('gateSliderVal'), `n = ${val}`);
     const list = window.GATE_PUZZLES[state.world.id] || [];
     const step = list[state.gateStepIdx];
     if (step) {

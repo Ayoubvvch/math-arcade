@@ -232,6 +232,226 @@ function splitPuzzleSignPrompt(pz) {
   return { ar: isolateLtrInRtl(s), math: '' };
 }
 
+// =========================================================================
+// CANVAS KATEX-FONT MATHEMATICAL TYPESETTER (Fractions, Integrals, Sup/Sub)
+// =========================================================================
+function parseMathTokens(src) {
+  const s = String(src || '');
+  const tokens = [];
+  let i = 0;
+
+  const readGroup = () => {
+    while (i < s.length && s[i] === ' ') i++;
+    if (s[i] === '{') {
+      i++;
+      let depth = 1;
+      const start = i;
+      while (i < s.length && depth > 0) {
+        if (s[i] === '{') depth++;
+        else if (s[i] === '}') depth--;
+        if (depth > 0) i++;
+      }
+      const inner = s.slice(start, i);
+      if (s[i] === '}') i++;
+      return inner;
+    }
+    if (s[i] === '\\') {
+      const m = s.slice(i).match(/^\\[A-Za-z]+/);
+      if (m) { i += m[0].length; return m[0]; }
+    }
+    return s[i++] || '';
+  };
+
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === '\\') {
+      if (s.startsWith('\\frac', i)) {
+        i += 5;
+        const num = readGroup();
+        const den = readGroup();
+        tokens.push({ type: 'frac', num: parseMathTokens(num), den: parseMathTokens(den) });
+        continue;
+      }
+      if (s.startsWith('\\text', i)) {
+        i += 5;
+        tokens.push({ type: 'text', val: readGroup() });
+        continue;
+      }
+      if (s.startsWith('\\int', i)) {
+        i += 4;
+        let sub = null, sup = null;
+        for (let pass = 0; pass < 2; pass++) {
+          while (i < s.length && s[i] === ' ') i++;
+          if (s[i] === '_') { i++; sub = parseMathTokens(readGroup()); }
+          else if (s[i] === '^') { i++; sup = parseMathTokens(readGroup()); }
+        }
+        tokens.push({ type: 'int', sub, sup });
+        continue;
+      }
+      const cmdMatch = s.slice(i).match(/^\\([A-Za-z]+|[,;| ]|&)/);
+      if (cmdMatch) {
+        i += cmdMatch[0].length;
+        const cmd = cmdMatch[1];
+        const symMap = {
+          ln: 'ln', sin: 'sin', cos: 'cos', exp: 'exp',
+          infty: '∞', Rightarrow: '⇒', implies: '⇒', to: '→',
+          le: '≤', ge: '≥', ne: '≠', cdot: '·', times: '×',
+          bullet: '•', ',': ' ', ';': '  ', ' ': ' ', '&': '&'
+        };
+        tokens.push({ type: 'op', val: symMap[cmd] ?? cmd });
+        continue;
+      }
+    }
+
+    if (ch === '^' || ch === '_') {
+      const kind = ch === '^' ? 'sup' : 'sub';
+      i++;
+      const inner = parseMathTokens(readGroup());
+      const prev = tokens[tokens.length - 1];
+      if (prev && (prev.type === 'var' || prev.type === 'op' || prev.type === 'num')) {
+        prev[kind] = inner;
+      } else {
+        tokens.push({ type: 'op', val: '', [kind]: inner });
+      }
+      continue;
+    }
+
+    if (ch === ' ') {
+      i++;
+      tokens.push({ type: 'space', val: ' ' });
+      continue;
+    }
+
+    if (/[A-Za-z]/.test(ch)) {
+      i++;
+      tokens.push({ type: 'var', val: ch });
+      continue;
+    }
+
+    if (/[0-9.]/.test(ch)) {
+      const m = s.slice(i).match(/^[0-9]+(?:\.[0-9]+)?/);
+      i += m[0].length;
+      tokens.push({ type: 'num', val: m[0] });
+      continue;
+    }
+
+    i++;
+    tokens.push({ type: 'op', val: ch });
+  }
+  return tokens;
+}
+
+function measureMathTokens(ctx, tokens, size) {
+  let w = 0;
+  for (const tok of tokens) {
+    if (tok.type === 'space') {
+      w += size * 0.24;
+      continue;
+    }
+    if (tok.type === 'frac') {
+      const nw = measureMathTokens(ctx, tok.num, size * 0.72);
+      const dw = measureMathTokens(ctx, tok.den, size * 0.72);
+      w += Math.max(nw, dw) + size * 0.35;
+      continue;
+    }
+    if (tok.type === 'int') {
+      ctx.font = `${Math.round(size * 1.25)}px KaTeX_Main, Cambria Math, serif`;
+      let iw = ctx.measureText('∫').width;
+      const sw = tok.sub ? measureMathTokens(ctx, tok.sub, size * 0.64) : 0;
+      const uw = tok.sup ? measureMathTokens(ctx, tok.sup, size * 0.64) : 0;
+      w += iw + Math.max(sw, uw) + size * 0.12;
+      continue;
+    }
+    ctx.font = tok.type === 'var'
+      ? `italic ${size}px KaTeX_Math, Cambria Math, serif`
+      : `600 ${size}px KaTeX_Main, Cambria Math, serif`;
+    w += tok.val ? ctx.measureText(tok.val).width : 0;
+    let extra = 0;
+    if (tok.sup) extra = Math.max(extra, measureMathTokens(ctx, tok.sup, size * 0.68));
+    if (tok.sub) extra = Math.max(extra, measureMathTokens(ctx, tok.sub, size * 0.68));
+    w += extra;
+  }
+  return w;
+}
+
+function renderMathTokens(ctx, tokens, x, y, size, color) {
+  let cx = x;
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+
+  for (const tok of tokens) {
+    if (tok.type === 'space') {
+      cx += size * 0.24;
+      continue;
+    }
+    if (tok.type === 'frac') {
+      const subSz = size * 0.72;
+      const nw = measureMathTokens(ctx, tok.num, subSz);
+      const dw = measureMathTokens(ctx, tok.den, subSz);
+      const fw = Math.max(nw, dw) + size * 0.25;
+      renderMathTokens(ctx, tok.num, cx + (fw - nw) / 2, y - size * 0.44, subSz, color);
+      ctx.lineWidth = Math.max(1.1, size * 0.08);
+      ctx.beginPath();
+      ctx.moveTo(cx + 1, y);
+      ctx.lineTo(cx + fw - 1, y);
+      ctx.stroke();
+      renderMathTokens(ctx, tok.den, cx + (fw - dw) / 2, y + size * 0.46, subSz, color);
+      cx += fw + size * 0.1;
+      continue;
+    }
+    if (tok.type === 'int') {
+      const intSz = Math.round(size * 1.25);
+      ctx.font = `${intSz}px KaTeX_Main, Cambria Math, serif`;
+      ctx.fillText('∫', cx, y);
+      const iw = ctx.measureText('∫').width;
+      const subSz = size * 0.64;
+      const sw = tok.sub ? measureMathTokens(ctx, tok.sub, subSz) : 0;
+      const uw = tok.sup ? measureMathTokens(ctx, tok.sup, subSz) : 0;
+      if (tok.sup) renderMathTokens(ctx, tok.sup, cx + iw * 0.95, y - size * 0.44, subSz, color);
+      if (tok.sub) renderMathTokens(ctx, tok.sub, cx + iw * 0.85, y + size * 0.46, subSz, color);
+      cx += iw + Math.max(sw, uw) + size * 0.12;
+      continue;
+    }
+
+    ctx.font = tok.type === 'var'
+      ? `italic ${size}px KaTeX_Math, Cambria Math, serif`
+      : `600 ${size}px KaTeX_Main, Cambria Math, serif`;
+    if (tok.val) {
+      ctx.fillText(tok.val, cx, y);
+      cx += ctx.measureText(tok.val).width;
+    }
+    let extra = 0;
+    if (tok.sup) {
+      const sSz = size * 0.68;
+      renderMathTokens(ctx, tok.sup, cx, y - size * 0.36, sSz, color);
+      extra = Math.max(extra, measureMathTokens(ctx, tok.sup, sSz));
+    }
+    if (tok.sub) {
+      const sSz = size * 0.68;
+      renderMathTokens(ctx, tok.sub, cx, y + size * 0.32, sSz, color);
+      extra = Math.max(extra, measureMathTokens(ctx, tok.sub, sSz));
+    }
+    cx += extra;
+  }
+  return cx - x;
+}
+
+function drawCanvasMath(ctx, expr, x, y, size = 13, color = '#ffffff', align = 'center') {
+  ctx.save();
+  ctx.direction = 'ltr';
+  const tokens = parseMathTokens(expr);
+  const w = measureMathTokens(ctx, tokens, size);
+  let startX = x;
+  if (align === 'center') startX = x - w / 2;
+  else if (align === 'right') startX = x - w;
+  renderMathTokens(ctx, tokens, startX, y, size, color);
+  ctx.restore();
+  return w;
+}
+window.drawQuestCanvasMath = drawCanvasMath;
+
 function drawLeftAsymptoteWall(ctx, world, camX) {
   if (camX > 280) return;
   ctx.save();
@@ -255,10 +475,7 @@ function drawLeftAsymptoteWall(ctx, world, camX) {
       ctx.fillText(world.leftWallLabelAr, 54, 122);
     }
     if (world.leftWallLabelMath) {
-      ctx.direction = 'ltr';
-      ctx.fillStyle = '#fecdd3';
-      ctx.font = '900 12px monospace';
-      ctx.fillText(world.leftWallLabelMath, 54, 142);
+      drawCanvasMath(ctx, world.leftWallLabelMath, 54, 142, 13, '#fecdd3', 'left');
     }
   } else {
     ctx.direction = 'rtl';
@@ -454,10 +671,9 @@ function drawPuzzleInteractive(ctx, pz, time) {
   const arText = parts.ar ? (pz.solved ? `✓ ${parts.ar}` : `🧩 ${parts.ar}`) : '';
   ctx.font = '800 11.5px Cairo, Tahoma, sans-serif';
   const arW = arText ? ctx.measureText(arText).width : 0;
-  ctx.font = '900 12.5px monospace';
-  const mathW = parts.math ? ctx.measureText(parts.math).width : 0;
-  const sw = Math.max(288, Math.ceil(Math.max(arW, mathW)) + 36);
-  const sh = parts.math ? 56 : 44;
+  const mathW = parts.math ? measureMathTokens(ctx, parseMathTokens(parts.math), 14.5) : 0;
+  const sw = Math.max(296, Math.ceil(Math.max(arW, mathW)) + 40);
+  const sh = parts.math ? 62 : 44;
   ctx.fillStyle = pz.solved ? 'rgba(6, 78, 59, 0.92)' : 'rgba(15, 23, 42, 0.94)';
   roundRect(ctx, pz.signX - sw / 2, pz.signY - sh / 2, sw, sh, 10, true, false);
   ctx.strokeStyle = pz.solved ? '#34d399' : '#fbbf24';
@@ -471,12 +687,9 @@ function drawPuzzleInteractive(ctx, pz, time) {
     ctx.direction = 'rtl';
     ctx.fillStyle = pz.solved ? '#a7f3d0' : '#fde68a';
     ctx.font = '800 11.5px Cairo, Tahoma, sans-serif';
-    ctx.fillText(arText, pz.signX, pz.signY - 13);
+    ctx.fillText(arText, pz.signX, pz.signY - 15);
 
-    ctx.direction = 'ltr';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 12.5px monospace';
-    ctx.fillText(parts.math, pz.signX, pz.signY + 13);
+    drawCanvasMath(ctx, parts.math, pz.signX, pz.signY + 13, 14.5, '#ffffff', 'center');
   } else {
     ctx.direction = 'rtl';
     ctx.fillStyle = pz.solved ? '#a7f3d0' : '#fef3c7';
@@ -500,10 +713,7 @@ function drawPuzzleInteractive(ctx, pz, time) {
       roundRect(ctx, opt.x - 36, opt.y - 44, 72, 24, 7, true, false);
       ctx.strokeStyle = opt.solved ? '#34d399' : opt.triedWrong ? '#f43f5e' : '#fbbf24';
       ctx.strokeRect(opt.x - 36, opt.y - 44, 72, 24);
-      ctx.direction = 'ltr';
-      ctx.fillStyle = opt.triedWrong ? '#94a3b8' : '#ffffff';
-      ctx.font = '900 12px monospace';
-      ctx.fillText(opt.label, opt.x, opt.y - 32);
+      drawCanvasMath(ctx, opt.label, opt.x, opt.y - 32, 13, opt.triedWrong ? '#94a3b8' : '#ffffff', 'center');
     } else {
       // Floating Mario Choice Blocks
       const bw = 72;
@@ -517,12 +727,7 @@ function drawPuzzleInteractive(ctx, pz, time) {
       ctx.lineWidth = 2.2;
       roundRect(ctx, bx, by, bw, bh, 7, false, true);
 
-      ctx.direction = 'ltr';
-      ctx.fillStyle = opt.triedWrong ? '#94a3b8' : '#ffffff';
-      ctx.font = '900 13px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(opt.label, bx + bw / 2, by + bh / 2);
+      drawCanvasMath(ctx, opt.label, bx + bw / 2, by + bh / 2, 14, opt.triedWrong ? '#94a3b8' : '#ffffff', 'center');
     }
   }
   ctx.restore();
@@ -605,12 +810,7 @@ function drawWingPickup(ctx, wg, time) {
     ctx.restore();
   }
 
-  ctx.direction = 'ltr';
-  ctx.fillStyle = '#0f172a';
-  ctx.font = '900 10px monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('eˣ', 0, 2);
+  drawCanvasMath(ctx, 'e^x', 0, 2, 11, '#0f172a', 'center');
   ctx.restore();
 }
 
@@ -823,11 +1023,15 @@ function drawCritter(ctx, cr, time) {
   ctx.stroke();
 
   // Math label floating above critter
-  ctx.direction = 'ltr';
-  ctx.fillStyle = '#fecdd3';
-  ctx.font = '800 10px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText(cr.label || 'err', 0, -23);
+  if (/[\u0600-\u06FF]/.test(cr.label || '')) {
+    ctx.direction = 'rtl';
+    ctx.fillStyle = '#fecdd3';
+    ctx.font = '800 10.5px Cairo, Tahoma, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(cr.label, 0, -23);
+  } else {
+    drawCanvasMath(ctx, cr.label || 'err', 0, -24, 11.5, '#fecdd3', 'center');
+  }
 
   ctx.restore();
 }

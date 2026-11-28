@@ -9,8 +9,8 @@
 window.QUEST_WORLDS = [
   {
     id: 1,
-    title: 'المستوى 1: وادي اللوغاريتم ln(x)',
-    shortTitle: 'وادي ln(x)',
+    title: 'المستوى $1$: وادي اللوغاريتم $\\ln(x)$',
+    shortTitle: 'وادي $\\ln(x)$',
     badge: 'من الصفر 1',
     desc: 'تعرّف لأول مرة على $\\ln(x)$ و $\\ln(1)=0$ والعدد $e\\approx 2.72$، مع تسلق السلالم وحل ألغاز الجسور.',
     theme: {
@@ -27,7 +27,7 @@ window.QUEST_WORLDS = [
     height: 720,
     spawn: { x: 120, y: 550 },
     leftWallLabelAr: 'حدّ ممنوع — لا تتجاوزه!',
-    leftWallLabelMath: 'x = 0  |  D_ln = ]0, +∞[',
+    leftWallLabelMath: 'x = 0 \\; | \\; D_{\\ln} = ]0, +\\infty[',
     platforms: [
       { x: 40, y: 600, w: 1320, h: 120, ground: true },
       { x: 380, y: 525, w: 130, h: 20 },
@@ -60,8 +60,8 @@ window.QUEST_WORLDS = [
         signX: 1050,
         signY: 500,
         signAr: 'أي قيمة تدخل داخل اللوغاريتم؟',
-        signMath: 'ln(x)  :  x > 0  ⇒  x = ?',
-        prompt: 'أي عدد يدخل داخل ln(x)؟',
+        signMath: '\\ln(x)\\;:\\; x > 0 \\;\\Rightarrow\\; x = ?',
+        prompt: 'أي عدد يدخل داخل $\\ln(x)$؟',
         options: [
           { x: 925, y: 600, label: 'x = -3', correct: false, hint: 'انتبه! $\\ln$ لا تقبل الأعداد السالبة ($x > 0$ دائماً).' },
           { x: 1050, y: 600, label: 'x = 0', correct: false, hint: 'انتبه! الصفر ممنوع في $\\ln(x)$، يجب أن يكون موجباً قطعاً!' },
@@ -76,20 +76,20 @@ window.QUEST_WORLDS = [
         signX: 2410,
         signY: 385,
         signAr: 'احسب مجموع اللوغاريتمين:',
-        signMath: 'ln(2) + ln(3) = ?',
-        prompt: 'احسب: ln(2) + ln(3) = ?',
+        signMath: '\\ln(2) + \\ln(3) = ?',
+        prompt: 'احسب: $\\ln(2) + \\ln(3) = ?$',
         options: [
-          { x: 2265, y: 480, label: 'ln(5)', correct: false, hint: 'تذكّر: جمع لوغاريتمين يتحول إلى ضَرب: $\\ln(a) + \\ln(b) = \\ln(a \\times b)$!' },
-          { x: 2375, y: 480, label: 'ln(6)', correct: true },
-          { x: 2485, y: 480, label: 'ln(23)', correct: false, hint: 'اضرب $2 \\times 3$ وليس دمجهما جنباً إلى جنب!' }
+          { x: 2265, y: 480, label: '\\ln(5)', correct: false, hint: 'تذكّر: جمع لوغاريتمين يتحول إلى ضَرب: $\\ln(a) + \\ln(b) = \\ln(a \\times b)$!' },
+          { x: 2375, y: 480, label: '\\ln(6)', correct: true },
+          { x: 2485, y: 480, label: '\\ln(23)', correct: false, hint: 'اضرب $2 \\times 3$ وليس دمجهما جنباً إلى جنب!' }
         ],
         barrier: { x: 2580, y: 430, w: 24, h: 170, label: 'بوابة القوة' },
         successMsg: 'ممتاز! $\\ln(2) + \\ln(3) = \\ln(2 \\times 3) = \\ln(6)$!'
       }
     ],
     critters: [
-      { id: 'c1_1', x: 460, y: 582, minX: 375, maxX: 575, speed: 68, label: 'x ≤ 0' },
-      { id: 'c1_2', x: 1840, y: 582, minX: 1730, maxX: 1980, speed: 74, label: 'ln(0)' }
+      { id: 'c1_1', x: 460, y: 582, minX: 375, maxX: 575, speed: 68, label: 'x \\le 0' },
+      { id: 'c1_2', x: 1840, y: 582, minX: 1730, maxX: 1980, speed: 74, label: '\\ln(0)' }
     ],
     checkpoints: [
       { id: 'cp1_1', x: 1300, y: 600 },
@@ -113,8 +113,8 @@ window.QUEST_WORLDS = [
   // ======================= WORLD 2: EXPONENTIAL e^x =======================
   {
     id: 2,
-    title: 'المستوى 2: سماء الدالة الأسية eˣ',
-    shortTitle: 'سماء eˣ',
+    title: 'المستوى $2$: سماء الدالة الأسية $e^x$',
+    shortTitle: 'سماء $e^x$',
     badge: 'الطيران 2',
     desc: 'حلّق بأجنحة $e^x$ فوق السحاب، واكتشف لماذا $e^x > 0$ دائماً وأنها الدالة العكسية لـ $\\ln$.',
     theme: {
@@ -131,7 +131,7 @@ window.QUEST_WORLDS = [
     height: 720,
     spawn: { x: 120, y: 510 },
     leftWallLabelAr: 'مقارب أفقي — موجبة دائماً',
-    leftWallLabelMath: 'y = 0  |  eˣ > 0',
+    leftWallLabelMath: 'y = 0 \\; | \\; e^x > 0',
     platforms: [
       { x: 40, y: 560, w: 760, h: 160, ground: true },
       { x: 1020, y: 560, w: 670, h: 160, ground: true },
@@ -166,8 +166,8 @@ window.QUEST_WORLDS = [
         signX: 620,
         signY: 345,
         signAr: 'ما القيمة لفتح جسر السماء؟',
-        signMath: 'e⁰ = ?',
-        prompt: 'ما قيمة e⁰ لفتح جسر السماء؟',
+        signMath: 'e^0 = ?',
+        prompt: 'ما قيمة $e^0$ لفتح جسر السماء؟',
         options: [
           { x: 475, y: 440, label: '0', correct: false, hint: 'انتبه! $e^x > 0$ دائماً، ومستحيل أن تساوي صفراً!' },
           { x: 585, y: 440, label: '1', correct: true },
@@ -182,8 +182,8 @@ window.QUEST_WORLDS = [
         signX: 2390,
         signY: 435,
         signAr: 'بسّط التعبير العكسي التالي:',
-        signMath: 'e^(ln 7) = ?',
-        prompt: 'بسّط التعبير: e^(ln 7) = ?',
+        signMath: 'e^{\\ln 7} = ?',
+        prompt: 'بسّط التعبير: $e^{\\ln 7} = ?$',
         options: [
           { x: 2275, y: 540, label: '1', correct: false, hint: 'تذكّر: $e^x$ و $\\ln$ تلغيان بعضهما البعض تماماً!' },
           { x: 2390, y: 540, label: '7', correct: true },
@@ -194,8 +194,8 @@ window.QUEST_WORLDS = [
       }
     ],
     critters: [
-      { id: 'c2_1', x: 1320, y: 542, minX: 1180, maxX: 1430, speed: 72, label: 'eˣ = -1?' },
-      { id: 'c2_2', x: 1520, y: 322, minX: 1380, maxX: 1620, speed: 62, label: 'e⁰ = 0?' }
+      { id: 'c2_1', x: 1320, y: 542, minX: 1180, maxX: 1430, speed: 72, label: 'e^x = -1?' },
+      { id: 'c2_2', x: 1520, y: 322, minX: 1380, maxX: 1620, speed: 62, label: 'e^0 = 0?' }
     ],
     checkpoints: [
       { id: 'cp2_1', x: 1055, y: 560 },
@@ -219,8 +219,8 @@ window.QUEST_WORLDS = [
   // ======================= WORLD 3: INTEGRATION ∫ =======================
   {
     id: 3,
-    title: 'المستوى 3: معبد التكامل ∫',
-    shortTitle: 'معبد التكامل ∫',
+    title: 'المستوى $3$: معبد التكامل $\\int$',
+    shortTitle: 'معبد التكامل $\\int$',
     badge: 'المساحات 3',
     desc: 'اكتشف التكامل كمساحة تحت المنحنى، ولوّن أعمدة ريمان، وتعلم الدوال الأصلية وعلاقة شال!',
     theme: {
@@ -275,12 +275,12 @@ window.QUEST_WORLDS = [
         signX: 1205,
         signY: 385,
         signAr: 'ما الدالة الأصلية للدالة؟',
-        signMath: 'f(x) = 1/x  (x > 0)  ⇒  F(x) = ?',
-        prompt: 'ما الدالة الأصلية لـ 1/x على ]0,+∞[؟',
+        signMath: 'f(x) = \\frac{1}{x} \\; (x > 0) \\; \\Rightarrow \\; F(x) = ?',
+        prompt: 'ما الدالة الأصلية لـ $\\frac{1}{x}$ على $]0,+\\infty[$؟',
         options: [
-          { x: 1065, y: 480, label: 'x²', correct: false, hint: 'مشتقة $x^2$ هي $2x$ وليست $\\frac{1}{x}$!' },
-          { x: 1170, y: 480, label: 'ln(x)', correct: true },
-          { x: 1275, y: 480, label: 'eˣ', correct: false, hint: 'مشتقة $e^x$ هي $e^x$ نفسها وليست $\\frac{1}{x}$!' }
+          { x: 1065, y: 480, label: 'x^2', correct: false, hint: 'مشتقة $x^2$ هي $2x$ وليست $\\frac{1}{x}$!' },
+          { x: 1170, y: 480, label: '\\ln(x)', correct: true },
+          { x: 1275, y: 480, label: 'e^x', correct: false, hint: 'مشتقة $e^x$ هي $e^x$ نفسها وليست $\\frac{1}{x}$!' }
         ],
         bridge: { x: 1360, y: 600, w: 220, h: 24, label: 'جسر الدالة الأصلية' },
         successMsg: 'رائع! $(\\ln x)\' = \\frac{1}{x}$، إذن أصلية $\\frac{1}{x}$ هي $\\ln(x)$!'
@@ -291,8 +291,8 @@ window.QUEST_WORLDS = [
         signX: 2480,
         signY: 495,
         signAr: 'استعمل علاقة شال لحساب التكامل:',
-        signMath: '∫₀² f = 3 ,  ∫₂⁵ f = 4  ⇒  ∫₀⁵ f = ?',
-        prompt: 'علاقة شال: ∫₀² f = 3 , ∫₂⁵ f = 4 ⇒ ∫₀⁵ f = ?',
+        signMath: '\\int_0^2 f = 3,\\; \\int_2^5 f = 4 \\;\\Rightarrow\\; \\int_0^5 f = ?',
+        prompt: 'علاقة شال: $\\int_0^2 f = 3, \\int_2^5 f = 4 \\Rightarrow \\int_0^5 f = ?$',
         options: [
           { x: 2365, y: 600, label: '1', correct: false, hint: 'نحن نضم المساحتين من $0$ إلى $2$ ثم من $2$ إلى $5$، إذن نجمع!' },
           { x: 2480, y: 600, label: '7', correct: true },
@@ -327,8 +327,8 @@ window.QUEST_WORLDS = [
   // ======================= WORLD 4: GRAND SYNTHESIS & IBP =======================
   {
     id: 4,
-    title: 'المستوى 4: قلعة البكالوريا الكبرى',
-    shortTitle: 'قلعة 2BAC الكبرى',
+    title: 'المستوى $4$: قلعة البكالوريا الكبرى',
+    shortTitle: 'قلعة $\\text{2BAC}$ الكبرى',
     badge: 'التوليفة 4',
     desc: 'التحدي الختامي: حل المعادلات، المكاملة بالأجزاء (**ALPES**)، وحساب المساحات بين المنحنيات!',
     theme: {
@@ -345,7 +345,7 @@ window.QUEST_WORLDS = [
     height: 720,
     spawn: { x: 110, y: 550 },
     leftWallLabelAr: 'قلعة التحدي النهائي',
-    leftWallLabelMath: '2BAC PC • ln & eˣ & ∫',
+    leftWallLabelMath: '\\text{2BAC PC} \\;\\bullet\\; \\ln \\;\\&\\; e^x \\;\\&\\; \\int',
     platforms: [
       { x: 40, y: 600, w: 1120, h: 120, ground: true },
       { x: 470, y: 440, w: 260, h: 22 },
@@ -378,8 +378,8 @@ window.QUEST_WORLDS = [
         signX: 950,
         signY: 385,
         signAr: 'حلّ المعادلة اللوغاريتمية:',
-        signMath: 'ln(x - 1) = 0  ⇒  x = ?',
-        prompt: 'حل المعادلة: ln(x - 1) = 0',
+        signMath: '\\ln(x - 1) = 0 \\;\\Rightarrow\\; x = ?',
+        prompt: 'حل المعادلة: $\\ln(x - 1) = 0$',
         options: [
           { x: 805, y: 480, label: 'x = 1', correct: false, hint: 'لو كان $x = 1$ لصارت $\\ln(0)$ وهذا ممنوع! نريد $x - 1 = 1$.' },
           { x: 915, y: 480, label: 'x = 2', correct: true },
@@ -394,20 +394,20 @@ window.QUEST_WORLDS = [
         signX: 2580,
         signY: 385,
         signAr: 'احسب قيمة التكامل التالي:',
-        signMath: '∫(0 → ln 3) eˣ dx = ?',
-        prompt: 'احسب: ∫(0 → ln 3) eˣ dx = ?',
+        signMath: '\\int_0^{\\ln 3} e^x\\,dx = ?',
+        prompt: 'احسب: $\\int_0^{\\ln 3} e^x\\,dx = ?$',
         options: [
           { x: 2435, y: 480, label: '2', correct: true },
           { x: 2545, y: 480, label: '3', correct: false, hint: 'لا تنسَ طرح $e^0 = 1$: الجواب هو $e^{\\ln 3} - e^0$!' },
-          { x: 2655, y: 480, label: 'ln(3)', correct: false, hint: 'أصلية $e^x$ هي $e^x$ نفسها، فعوّض بها: $e^{\\ln 3} - e^0$!' }
+          { x: 2655, y: 480, label: '\\ln(3)', correct: false, hint: 'أصلية $e^x$ هي $e^x$ نفسها، فعوّض بها: $e^{\\ln 3} - e^0$!' }
         ],
         barrier: { x: 2755, y: 430, w: 24, h: 170, label: 'بوابة البكالوريا' },
         successMsg: 'عبقري! $e^{\\ln 3} - e^0 = 3 - 1 = 2$!'
       }
     ],
     critters: [
-      { id: 'c4_1', x: 580, y: 422, minX: 485, maxX: 705, speed: 68, label: 'ln(-1)?' },
-      { id: 'c4_2', x: 2365, y: 582, minX: 2320, maxX: 2415, speed: 64, label: 'e⁰ = 0?' }
+      { id: 'c4_1', x: 580, y: 422, minX: 485, maxX: 705, speed: 68, label: '\\ln(-1)?' },
+      { id: 'c4_2', x: 2365, y: 582, minX: 2320, maxX: 2415, speed: 64, label: 'e^0 = 0?' }
     ],
     checkpoints: [
       { id: 'cp4_1', x: 1410, y: 600 },

@@ -13,7 +13,7 @@ window.QUEST_LESSONS = {
     formula: '$$D_{\\ln} = ]0, +\\infty[ \\quad\\bullet\\quad \\ln(1) = 0 \\\\[4pt] (\\ln x)\' = \\frac{1}{x}$$',
     example: 'أمثلة سريعة: $\\ln(5)$ موجودة لأن $5 > 0$. أما $\\ln(0)$ أو $\\ln(-2)$ فغير موجودة أبداً (ممنوعة)!',
     visualType: 'ln_curve',
-    caption: 'منحنى ln(x): يعيش فقط في الجهة اليمنى (x > 0) ويمر من النقطة (1, 0)'
+    caption: 'منحنى $\\ln(x)$: يعيش فقط في الجهة اليمنى ($x > 0$) ويمر من النقطة $(1, 0)$'
   },
 
   ln_e_sign: {
@@ -24,7 +24,7 @@ window.QUEST_LESSONS = {
     formula: '$$e \\approx 2.718 \\implies \\ln(e) = 1 \\\\[4pt] 0 < x < 1 \\iff \\ln(x) < 0$$',
     example: 'مثال: $\\ln(0.5) < 0$ لأن $0.5 < 1$، بينما $\\ln(3) > 1$ لأن $3 > e \\approx 2.718$.',
     visualType: 'ln_curve',
-    caption: 'تأمل النقطة (e, 1) وإشارة المنحنى حول العدد 1'
+    caption: 'تأمل النقطة $(e, 1)$ وإشارة المنحنى حول العدد $1$'
   },
 
   ln_props_deriv: {
@@ -47,7 +47,7 @@ window.QUEST_LESSONS = {
     formula: '$$\\forall x \\in \\mathbb{R},\\; e^x > 0 \\\\[4pt] e^0 = 1 \\qquad\\bullet\\qquad e^1 = e$$',
     example: 'مثال: مهما كان $x$ (حتى $x = -1000$)، فإن $e^{-1000} > 0$! لهذا في المنحنى يطفو $e^x$ دائماً فوق المحور $y=0$.',
     visualType: 'exp_curve',
-    caption: 'منحنى eˣ يطفو دائماً فوق المحور y = 0 ويمر من (0, 1)'
+    caption: 'منحنى $e^x$ يطفو دائماً فوق المحور $y = 0$ ويمر من $(0, 1)$'
   },
 
   exp_inverse: {
@@ -58,7 +58,7 @@ window.QUEST_LESSONS = {
     formula: '$$\\ln(e^x) = x \\qquad e^{\\ln(y)} = y \\; (y>0) \\\\[4pt] e^{a+b} = e^a e^b$$',
     example: 'مثال: $e^{\\ln 7} = 7$، و $\\ln(e^{-3}) = -3$. وإذا أردنا حل $e^x = 5$ نُدخل $\\ln$ فنحصل على $x = \\ln(5)$.',
     visualType: 'exp_mirror',
-    caption: 'التماثل العكسي: منحنى eˣ هو صورة منحنى ln(x) بالنسبة للمستقيم y = x'
+    caption: 'التماثل العكسي: منحنى $e^x$ هو صورة منحنى $\\ln(x)$ بالنسبة للمستقيم $y = x$'
   },
 
   exp_deriv_limits: {
@@ -69,7 +69,7 @@ window.QUEST_LESSONS = {
     formula: '$$(e^x)\' = e^x \\qquad (e^{u})\' = u\' e^{u} \\\\[4pt] \\lim_{x\\to -\\infty} e^x = 0 \\quad\\bullet\\quad \\lim_{x\\to +\\infty} \\frac{e^x}{x} = +\\infty$$',
     example: 'مثال: مشتقة $e^{3x}$ هي $3e^{3x}$. ونهاية $\\lim_{x\\to 0}\\frac{e^x - 1}{x} = 1$.',
     visualType: 'exp_tangent',
-    caption: 'في كل نقطة، ميل المماس لمنحنى eˣ يساوي ارتفاع النقطة نفسها!'
+    caption: 'في كل نقطة، ميل المماس لمنحنى $e^x$ يساوي ارتفاع النقطة نفسها!'
   },
 
   // ======================= LEVEL 3: INTEGRAL ∫ =======================
@@ -92,7 +92,7 @@ window.QUEST_LESSONS = {
     formula: '$$\\int_a^b f(x)\\,dx = F(b) - F(a) \\\\[4pt] \\int_1^e \\frac{1}{x}\\,dx = [\\ln x]_1^e = 1 - 0 = 1$$',
     example: 'مثال: $\\int_0^1 e^x\\,dx = [e^x]_0^1 = e^1 - e^0 = e - 1$.',
     visualType: 'int_ln_area',
-    caption: 'المساحة تحت منحنى 1/x بين 1 و e تساوي 1 بالضبط!'
+    caption: 'المساحة تحت منحنى $\\frac{1}{x}$ بين $1$ و $e$ تساوي $1$ بالضبط!'
   },
 
   int_chasles_basic: {
@@ -115,7 +115,7 @@ window.QUEST_LESSONS = {
     formula: '$$\\ln(x-1) = 0 \\iff x - 1 = e^0 = 1 \\\\[4pt] \\iff x = 2$$',
     example: 'وكذلك: $e^{2x} = 1 \\iff 2x = \\ln(1) = 0 \\iff x = 0$. وأيضاً $\\int_0^{\\ln 3} e^x\\,dx = e^{\\ln 3} - e^0 = 3 - 1 = 2$.',
     visualType: 'exp_mirror',
-    caption: 'التنقل بين ln و e يحل المعادلات بسهولة تامة'
+    caption: 'التنقل بين $\\ln$ و $e$ يحل المعادلات بسهولة تامة'
   },
 
   mix_ibp: {
@@ -126,7 +126,7 @@ window.QUEST_LESSONS = {
     formula: '$$\\int_a^b u\'v = [uv]_a^b - \\int_a^b u v\' \\\\[4pt] (\\text{ALPES: } \\ln \\to x^n \\to e^x)$$',
     example: 'في $\\int_1^e \\ln(x)\\,dx$: نضع $v(x) = \\ln x \\implies v\' = \\frac{1}{x}$ و $u\'(x) = 1 \\implies u = x$.\nنجد: $[x\\ln x]_1^e - \\int_1^e x\\cdot\\frac{1}{x}\\,dx = e - (e - 1) = 1$!',
     visualType: 'mix_ibp',
-    caption: 'المكاملة بالأجزاء تحسب حتى المساحة تحت ln(x) بسهولة!'
+    caption: 'المكاملة بالأجزاء تحسب حتى المساحة تحت $\\ln(x)$ بسهولة!'
   },
 
   mix_area_between: {
@@ -137,7 +137,7 @@ window.QUEST_LESSONS = {
     formula: '$$\\mathcal{A} = \\int_a^b \\big(f(x) - g(x)\\big)\\,dx \\qquad (f \\ge g)$$',
     example: 'بما أن $e^x > x$ على $[0, 1]$، فالمساحة بينهما هي $\\int_0^1 (e^x - x)\\,dx = [e^x - \\frac{x^2}{2}]_0^1 = e - \\frac{3}{2}$.',
     visualType: 'mix_area_between',
-    caption: 'المساحة بين منحنى eˣ والمستقيم y = x على المجال [0, 1]'
+    caption: 'المساحة بين منحنى $e^x$ والمستقيم $y = x$ على المجال $[0, 1]$'
   }
 };
 
@@ -145,12 +145,12 @@ window.QUEST_LESSONS = {
 window.QUEST_NOTEBOOK = {
   ln: [
     {
-      title: '1️⃣ ما هي الدالة ln(x)؟ ولماذا وُجدت؟',
+      title: '1️⃣ ما هي الدالة $\\ln(x)$؟ ولماذا وُجدت؟',
       body: 'عند دراسة الدوال الأصلية، نعرف أن أصلية $x^2$ هي $\\frac{x^3}{3}$، وأصلية $1$ هي $x$... لكن لم نجد من قبل دالة حدودية مشتقتها $\\frac{1}{x}$! لذا عرّف الرياضيون دالة جديدة على $]0, +\\infty[$ اسمها **اللوغاريتم النيبيري $\\ln$** بحيث مشتقتها هي $\\frac{1}{x}$ وتنعدم في $1$.',
       formula: '$$D_{\\ln} = ]0, +\\infty[ \\qquad \\bullet \\qquad \\ln(1) = 0 \\qquad \\bullet \\qquad (\\ln x)\' = \\frac{1}{x}$$'
     },
     {
-      title: '2️⃣ مجموعة التعريف وإشارة ln(x)',
+      title: '2️⃣ مجموعة التعريف وإشارة $\\ln(x)$',
       body: '• **تنبيه مهم**: ما بداخل $\\ln(\\dots)$ يجب أن يكون دائماً **موجباً قطعاً** ($> 0$). مثلاً $\\ln(x-2)$ معرفة فقط عندما $x-2 > 0$ أي $x > 2$.\n• العدد **$e \\approx 2.718$** هو العدد الوحيد الذي يحقق $\\ln(e) = 1$.\n• **الإشارة**: $\\ln(x) < 0$ عندما $0 < x < 1$، و $\\ln(x) = 0$ عند $x=1$، و $\\ln(x) > 0$ عندما $x > 1$.',
       formula: '$$\\ln(e) = 1 \\qquad | \\qquad 0<x<1 \\implies \\ln(x)<0 \\qquad | \\qquad x>1 \\implies \\ln(x)>0$$'
     },
@@ -163,7 +163,7 @@ window.QUEST_NOTEBOOK = {
 
   exp: [
     {
-      title: '1️⃣ ما هي الدالة الأسية eˣ؟',
+      title: '1️⃣ ما هي الدالة الأسية $e^x$؟',
       body: 'الدالة الأسية $\\exp(x) = e^x$ هي **الدالة العكسية** لدالة $\\ln$ من $]0, +\\infty[$ نحو $\\mathbb{R}$. أي أنهما تلغيان بعضهما البعض! وهي معرفة على $\\mathbb{R}$ كلها ومجال قيمها هو $]0, +\\infty[$ فقط.',
       formula: '$$\\forall x \\in \\mathbb{R},\\; e^x > 0 \\quad\\bullet\\quad e^0 = 1 \\quad\\bullet\\quad e^1 = e \\approx 2.718 \\\\[6pt] \\ln(e^x) = x \\qquad\\bullet\\qquad e^{\\ln y} = y\\; (y>0)$$'
     },
@@ -173,7 +173,7 @@ window.QUEST_NOTEBOOK = {
       formula: '$$e^{a+b} = e^a e^b \\qquad e^{-x} = \\frac{1}{e^x} \\qquad e^x = y \\iff x = \\ln y\\; (y>0)$$'
     },
     {
-      title: '3️⃣ الاشتقاق والنهايات الاعتيادية لـ eˣ',
+      title: '3️⃣ الاشتقاق والنهايات الاعتيادية لـ $e^x$',
       body: '• مشتقة $e^x$ هي نفسها $e^x$! وبشكل عام: $(e^{u(x)})\' = u\'(x)\\,e^{u(x)}$.\n• الأسية تنمو أسرع من كل القوى $x^n$ عند $+\\infty$ وتؤول لـ $0$ بسرعة عند $-\\infty$.',
       formula: '$$(e^x)\' = e^x \\quad\\bullet\\quad (e^u)\' = u\'e^u \\quad\\bullet\\quad \\lim_{x\\to -\\infty} e^x = 0 \\\\[6pt] \\lim_{x\\to +\\infty} \\frac{e^x}{x^n} = +\\infty \\quad\\bullet\\quad \\lim_{x\\to -\\infty} x e^x = 0 \\quad\\bullet\\quad \\lim_{x\\to 0} \\frac{e^x - 1}{x} = 1$$'
     }
@@ -402,9 +402,20 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
     ctx.stroke();
     if (label) {
       ctx.fillStyle = color;
-      ctx.font = '800 11px monospace';
+      ctx.font = 'italic 12px KaTeX_Math, Cambria Math, serif';
       ctx.textAlign = 'left';
       ctx.fillText(label, px + dx, py + dy);
+    }
+  };
+
+  const mathText = (expr, x, y, size = 12, color = '#ffffff', align = 'left') => {
+    if (window.drawQuestCanvasMath) {
+      window.drawQuestCanvasMath(ctx, expr, x, y, size, color, align);
+    } else {
+      ctx.fillStyle = color;
+      ctx.font = `700 ${size}px KaTeX_Main, Cambria Math, serif`;
+      ctx.textAlign = align;
+      ctx.fillText(expr, x, y);
     }
   };
 
@@ -412,45 +423,40 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
     // Forbidden zone x <= 0
     ctx.fillStyle = 'rgba(244, 63, 94, 0.16)';
     ctx.fillRect(pad * 0.4, pad * 0.4, Math.max(0, toX(0) - pad * 0.4), H - pad * 0.8);
-    ctx.fillStyle = '#fda4af';
-    ctx.font = '700 10px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('x ≤ 0 (X)', (pad * 0.4 + toX(0)) / 2, toY(1.2));
+    mathText('x \\le 0', (pad * 0.4 + toX(0)) / 2, toY(1.2), 11, '#fda4af', 'center');
 
     plotFn(x => x > 0.08 ? Math.log(x) : NaN, '#34d399', false, 0.08, xmax);
     dot(1, 0, '(1, 0)', '#fbbf24', 6, 14);
     dot(Math.E, 1, '(e, 1)', '#38bdf8', 6, -8);
-    ctx.fillStyle = '#34d399';
-    ctx.font = '800 12px monospace';
-    ctx.fillText('y = ln(x)', toX(3.0), toY(1.8));
+    mathText('y = \\ln(x)', toX(2.9), toY(1.85), 13, '#34d399', 'left');
   } else if (visualType === 'ln_props') {
     plotFn(x => x > 0.2 ? Math.log(x) : NaN, '#34d399', false, 0.25, xmax);
-    dot(2, Math.log(2), 'ln(2)≈0.69', '#38bdf8', -10, -10);
-    dot(3, Math.log(3), 'ln(3)≈1.10', '#c084fc', -10, -10);
-    dot(6, Math.log(6), 'ln(6)≈1.79', '#fbbf24', -54, -10);
+    dot(2, Math.log(2), '', '#38bdf8');
+    mathText('\\ln(2)\\approx 0.69', toX(2) - 8, toY(Math.log(2)) - 12, 11, '#38bdf8', 'center');
+    dot(3, Math.log(3), '', '#c084fc');
+    mathText('\\ln(3)\\approx 1.10', toX(3) + 4, toY(Math.log(3)) - 12, 11, '#c084fc', 'center');
+    dot(6, Math.log(6), '', '#fbbf24');
+    mathText('\\ln(6)\\approx 1.79', toX(6) - 24, toY(Math.log(6)) - 12, 11, '#fbbf24', 'center');
   } else if (visualType === 'exp_curve') {
     plotFn(() => 0, '#fb7185', true);
     plotFn(x => Math.exp(x), '#fbbf24');
     dot(0, 1, '(0, 1)', '#38bdf8', 8, 4);
     dot(1, Math.E, '(1, e)', '#34d399', 8, 2);
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = '800 12px monospace';
-    ctx.fillText('y = e^x > 0', toX(-1.9), toY(3.6));
+    mathText('y = e^x > 0', toX(-1.9), toY(3.6), 13, '#fbbf24', 'left');
   } else if (visualType === 'exp_mirror') {
     plotFn(x => x, 'rgba(148,163,184,0.6)', true);
     plotFn(x => Math.exp(x), '#fbbf24');
     plotFn(x => x > 0.08 ? Math.log(x) : NaN, '#34d399', false, 0.08, xmax);
     dot(0, 1, '(0,1)', '#fbbf24', -34, -6);
     dot(1, 0, '(1,0)', '#34d399', 6, 13);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '700 11px monospace';
-    ctx.fillText('y = x', toX(3.0), toY(3.3));
+    mathText('y = x', toX(3.0), toY(3.3), 12, '#94a3b8', 'left');
   } else if (visualType === 'exp_tangent') {
     plotFn(x => Math.exp(x), '#fbbf24');
-    // Tangent at x=0: y = x + 1
     plotFn(x => x + 1, '#38bdf8', true, -1.2, 1.4, 2);
-    dot(0, 1, 'slope=1', '#38bdf8', 8, 10);
-    dot(1, Math.E, 'slope=e', '#34d399', 8, 0);
+    dot(0, 1, '', '#38bdf8');
+    mathText('m = 1', toX(0) + 10, toY(1) + 10, 11, '#38bdf8', 'left');
+    dot(1, Math.E, '', '#34d399');
+    mathText('m = e', toX(1) + 10, toY(Math.E), 11, '#34d399', 'left');
   } else if (visualType === 'int_riemann') {
     const f = x => Math.exp(x * 0.45);
     const a = 0.2, b = 2.8;
@@ -470,9 +476,7 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
       ctx.strokeRect(rx, ry, Math.max(1, rw - 1), rh);
     }
     plotFn(f, '#fbbf24', false, 0, 3.2);
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = '800 11px monospace';
-    ctx.fillText(`n = ${n} slices`, toX(0.25), toY(3.3));
+    mathText(`n = ${n}`, toX(0.25), toY(3.3), 12, '#fbbf24', 'left');
   } else if (visualType === 'int_ln_area') {
     const a = 1, b = Math.E;
     const n = Math.max(1, Math.min(20, Number(sliderVal) || 6));
@@ -493,9 +497,7 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
     plotFn(x => x > 0.4 ? 1 / x : NaN, '#fbbf24', false, 0.5, 3.4);
     dot(1, 1, '1', '#fbbf24', 8, -8);
     dot(Math.E, 1 / Math.E, 'e', '#34d399', 6, -9);
-    ctx.fillStyle = '#e0f2fe';
-    ctx.font = '800 11px monospace';
-    ctx.fillText('y = 1/x, Area = 1', toX(1.3), toY(1.25));
+    mathText('y = \\frac{1}{x},\\; \\mathcal{A} = 1', toX(1.3), toY(1.25), 12, '#e0f2fe', 'left');
   } else if (visualType === 'int_chasles') {
     const f = x => 1.2 + 0.5 * Math.sin(x * 0.9);
     const fillRange = (x0, x1, color) => {
@@ -513,11 +515,9 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
     fillRange(0, 2, 'rgba(56, 189, 248, 0.35)');
     fillRange(2, 5, 'rgba(16, 185, 129, 0.35)');
     plotFn(f, '#fbbf24', false, 0, 5.2);
-    ctx.fillStyle = '#bae6fd';
-    ctx.font = '800 11px monospace';
-    ctx.fillText('a=0', toX(0), toY(-0.28));
-    ctx.fillText('c=2', toX(1.85), toY(-0.28));
-    ctx.fillText('b=5', toX(4.85), toY(-0.28));
+    mathText('a=0', toX(0), toY(-0.26), 11, '#bae6fd', 'center');
+    mathText('c=2', toX(2), toY(-0.26), 11, '#bae6fd', 'center');
+    mathText('b=5', toX(5), toY(-0.26), 11, '#bae6fd', 'center');
   } else if (visualType === 'mix_ibp') {
     ctx.fillStyle = 'rgba(168, 85, 247, 0.32)';
     ctx.beginPath();
@@ -532,9 +532,7 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
     plotFn(x => x > 0.5 ? Math.log(x) : NaN, '#e879f9', false, 0.6, 3.2);
     dot(1, 0, '1', '#fbbf24', -4, 14);
     dot(Math.E, 1, '(e, 1)', '#34d399', -26, -8);
-    ctx.fillStyle = '#f3e8ff';
-    ctx.font = '800 11px monospace';
-    ctx.fillText('∫₁ᵉ ln(x)dx = 1', toX(1.4), toY(1.2));
+    mathText('\\int_1^e \\ln(x)\\,dx = 1', toX(1.3), toY(1.2), 12, '#f3e8ff', 'left');
   } else if (visualType === 'mix_area_between') {
     ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
     ctx.beginPath();
@@ -551,10 +549,7 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
     ctx.fill();
     plotFn(x => Math.exp(x), '#fbbf24', false, -0.2, 1.25);
     plotFn(x => x, '#38bdf8', false, -0.2, 1.4);
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = '800 11px monospace';
-    ctx.fillText('e^x', toX(0.9), toY(2.7));
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillText('y = x', toX(1.05), toY(0.95));
+    mathText('e^x', toX(0.9), toY(2.7), 12, '#fbbf24', 'left');
+    mathText('y = x', toX(1.05), toY(0.95), 12, '#38bdf8', 'left');
   }
 };
