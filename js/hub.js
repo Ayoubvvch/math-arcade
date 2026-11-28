@@ -202,6 +202,40 @@ function getGameArtworkSVG(game) {
     `;
   }
 
+  if (game.id === 'functions-prism-quest') {
+    return `
+      <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="fpGlow" cx="50%" cy="48%" r="58%">
+            <stop offset="0%" stop-color="#ff304f" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#0a1224" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="320" height="200" fill="#0b1326" />
+        <circle cx="160" cy="96" r="95" fill="url(#fpGlow)" />
+        <!-- 7-band rainbow arcs -->
+        <path d="M40 150 A 120 112 0 0 1 280 150" fill="none" stroke="#ff304f" stroke-opacity="0.45" stroke-width="4" />
+        <path d="M46 150 A 114 106 0 0 1 274 150" fill="none" stroke="#e66a19" stroke-opacity="0.45" stroke-width="4" />
+        <path d="M52 150 A 108 100 0 0 1 268 150" fill="none" stroke="#ffd43b" stroke-opacity="0.45" stroke-width="4" />
+        <path d="M58 150 A 102 94 0 0 1 262 150" fill="none" stroke="#34c759" stroke-opacity="0.45" stroke-width="4" />
+        <path d="M64 150 A 96 88 0 0 1 256 150" fill="none" stroke="#0a84ff" stroke-opacity="0.45" stroke-width="4" />
+        <path d="M70 150 A 90 82 0 0 1 250 150" fill="none" stroke="#5856d6" stroke-opacity="0.45" stroke-width="4" />
+        <path d="M76 150 A 84 76 0 0 1 244 150" fill="none" stroke="#af52de" stroke-opacity="0.45" stroke-width="4" />
+        <!-- Curve (Cf) & Rainbow Trail Unicorn -->
+        <path d="M36 144 Q 104 42, 162 102 T 282 54" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-dasharray="5 3" />
+        <polyline points="105,112 135,88 162,74" fill="none" stroke="#ffd43b" stroke-width="5" stroke-opacity="0.85" />
+        <rect x="152" y="56" width="22" height="24" rx="3" fill="#5856d6" stroke="#ffffff" stroke-width="1.8" />
+        <polygon points="174,60 190,57 174,66" fill="#fde047" />
+        <circle cx="168" cy="64" r="3" fill="#ffffff" />
+        <circle cx="169" cy="64" r="1.4" fill="#111827" />
+        <!-- Crystal & Door -->
+        <polygon points="80,82 88,92 80,102 72,92" fill="#34c759" stroke="#a8f0b8" stroke-width="1.5" />
+        <rect x="248" y="114" width="20" height="36" rx="4" fill="#af52de" stroke="#e4b5fa" stroke-width="1.6" />
+        <text x="160" y="182" text-anchor="middle" fill="#bae6fd" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11.5">C⁰ • TVI • f' • f⁻¹ • f'' • (Cf)</text>
+      </svg>
+    `;
+  }
+
   return `
     <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <rect width="320" height="200" fill="#070c18" />

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>موشور دراسة الدوال f(x) — اتصال واشتقاق | Math Arcade</title>
+  <meta name="description" content="لعبة منصّات سريعة مستوحاة من HueCorn لإتقان درس دراسة الدوال كاملاً (النهايات والاتصال، الاشتقاق، الفروع اللانهائية، الدالة العكسية، التقعر، وإنشاء المنحنى — البنود 1–38) مع دعم كامل ليد التحكم وKaTeX." />
+  <link rel="stylesheet" href="../../shared/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="ساحة موشور دراسة الدوال"></canvas>
+
+  <!-- TOP HUD -->
+  <header class="hud-bar" id="hudBar">
+    <div class="hud-group hud-stats glass-panel">
+      <div class="world-pill" id="hudLevelPill" data-katex-mixed>المرحلة $1/7$: الاتصال والمقاربات</div>
+
+      <div class="spectrum-bar" id="hudSpectrumBar" title="أطياف القواعد السبعة النشطة"></div>
+
+      <div class="stat-chip" title="زمن الجري الحالي">
+        <span class="chip-ico">⏱️</span>
+        <span id="hudTime" class="math-ltr">0:00.0</span>
+      </div>
+
+      <div class="stat-chip" title="عدد السقوطات">
+        <span class="chip-ico">💥</span>
+        <span id="hudDeaths" class="math-ltr">0</span>
+      </div>
+
+      <div class="stat-chip objective-chip" id="hudObjectiveChip" title="الفرضية التالية المطلوبة">
+        <span id="hudObjectiveMath" data-katex-mixed>اجمع بلورة الاتصال $C$</span>
+      </div>
+    </div>
+
+    <div class="hud-group hud-actions">
+      <a href="../../index.html?from=game" class="arcade-btn tool-btn hub-btn" id="btnHubTop" title="العودة إلى قائمة الألعاب">
+        <span>◀ Hub</span>
+      </a>
+
+      <button type="button" class="arcade-btn tool-btn notebook-btn" id="btnOpenNotebook" title="دفتر دراسة الدوال الشامل [△ / H]">
+        <span>📖 دراسة الدوال</span>
+      </button>
+
+      <button type="button" class="arcade-btn tool-btn" id="btnLevelMenu" title="اختيار المرحلة [L1/R1 أو قائمة]">
+        <span>🌈 المراحل</span>
+      </button>
+
+      <div class="gp-status disconnected" id="gpStatusPill" title="حالة يد التحكم">
+        <span>🎮</span>
+        <span id="gpStatusLabel">كيبورد</span>
+      </div>
+
+      <button type="button" class="arcade-btn icon-btn" id="btnQuickRestart" aria-label="إعادة المرحلة" title="إعادة سريعة للمرحلة [▢ / R]">🔄</button>
+      <button type="button" class="arcade-btn icon-btn" id="btnToggleAudio" aria-label="تبديل الصوت" title="الصوت والموسيقى [Select / M]">🔊</button>
+      <button type="button" class="arcade-btn icon-btn" id="btnTogglePause" aria-label="إيقاف مؤقت" title="قائمة التوقف [Options / Esc / P]">⏸</button>
+    </div>
+  </header>
+
+  <!-- NON-BLOCKING CRYSTAL RULE TOAST -->
+  <div class="world-toast" id="worldToast" aria-live="polite"></div>
+
+  <!-- CONTEXT / VIOLET SPRINT BANNER -->
+  <div class="sprint-banner hidden" id="sprintBanner">
+    <div class="sprint-top" data-katex-mixed>⚡ تحدّي الإنشاء النهائي $(C_f)$ — ادخل الباب قبل انتهاء المهلة!</div>
+    <div class="sprint-time math-ltr" id="sprintTimeVal">10.0s</div>
+    <div class="sprint-track"><div class="sprint-fill" id="sprintFill"></div></div>
+  </div>
+
+  <!-- DESKTOP COMPACT LEGEND -->
+  <div class="desktop-legend glass-panel" id="desktopLegend">
+    <span><kbd>◀ ▶</kbd> / <kbd>Stick</kbd> جري</span>
+    <span><kbd>Space</kbd> / <kbd>✕</kbd> قفز، قفز مزدوج وقفز جدران</span>
+    <span><kbd>△</kbd> / <kbd>H</kbd> دفتر دراسة الدوال (1–38)</span>
+    <span><kbd>◯</kbd> تلميح القاعدة</span>
+    <span><kbd>▢</kbd> / <kbd>R</kbd> إعادة سريعة</span>
+    <span><kbd>Options</kbd> / <kbd>Esc</kbd> قائمة التوقف</span>
+  </div>
+
+  <!-- TOUCH / MOBILE CONTROLS -->
+  <div class="touch-controls" id="touchControls">
+    <div class="touch-dpad">
+      <button type="button" class="pad-btn pad-left" id="btnTouchLeft" aria-label="يسار">◀</button>
+      <button type="button" class="pad-btn pad-right" id="btnTouchRight" aria-label="يمين">▶</button>
+    </div>
+    <div class="touch-actions">
+      <button type="button" class="act-btn act-restart" id="btnTouchRestart" title="إعادة المرحلة">
+        <span class="ps-dot sq">▢</span>
+        <small>إعادة</small>
+      </button>
+      <button type="button" class="act-btn act-jump" id="btnTouchJump" title="قفز / طيران">
+        <span class="ps-dot cross">✕</span>
+        <small>قفز</small>
+      </button>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       1. START & LEVEL SELECT MODAL
+       ======================================================================= -->
+  <section class="modal-backdrop" id="startModal" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="modal-card start-card glass-panel">
+      <div class="start-hero">
+        <div class="hero-badge" data-katex-mixed>🌈 $\text{2BAC PC}$ • دراسة الدوال الشاملة: النهايات والاتصال + الاشتقاق + $(C_f)$ (البنود $1 \to 38$)</div>
+        <h1 class="modal-title" id="startTitle" data-katex-mixed>موشور <span>$f(x)$</span> • دراسة الدوال بالألوان السبعة</h1>
+        <p class="modal-lead" data-katex-mixed>
+          اركض واقفز بحركة سريعة عبر <strong>$7$ مراحل متدرجة</strong>! كل بلورة طيف تجمعها تفك خاصية رياضية وتُغيّر قوانين العالم فوراً: الاتصال $C^0$ يملأ الفراغات، $TVI$ يحرّك المنصات، إزالة الأشكال غير المحددة يذيب الحواجز، المشتقة $f'_d=+\infty$ تطلقك عمودياً، وبوابات التقابل $f^{-1}$ تعكس مسارك عبر $y=x$!
+        </p>
+      </div>
+
+      <div class="prism-legend-strip" id="prismLegendStrip"></div>
+
+      <div class="world-grid" id="worldGrid"></div>
+
+      <div class="start-meta-row" id="startBestRow" data-katex-mixed></div>
+
+      <div class="start-footer-actions">
+        <button type="button" class="arcade-btn btn-primary gp-focused" id="btnStartAdventure">
+          <span>✕</span>
+          <span id="btnStartLabel">ابدأ المرحلة 1</span>
+        </button>
+
+        <button type="button" class="arcade-btn btn-secondary" id="btnOpenNotebookFromStart">
+          <span>📖 دفتر دراسة الدوال الشامل (△ / H)</span>
+        </button>
+
+        <button type="button" class="arcade-btn btn-secondary" id="btnToggleModeStart" data-katex-mixed>
+          <span>🎓 الوضع: بيداغوجي + تحدّي الباب</span>
+        </button>
+
+        <a href="../../index.html?from=game" class="arcade-btn btn-ghost">
+          <span>◀ العودة للرئيسية</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       2. END-OF-LEVEL EXAM GATE MODAL (تحدي الوطني لدراسة الدوال)
+       ======================================================================= -->
+  <section class="modal-backdrop hidden" id="gatePuzzleModal" role="dialog" aria-modal="true" aria-labelledby="gatePuzzleTitle">
+    <div class="modal-card gate-card glass-panel">
+      <div class="lesson-top-row">
+        <span class="lesson-pill puzzle-pill" id="gateWorldBadge">🎯 تحدّي المرحلة في دراسة الدوال</span>
+        <span class="lesson-step" id="gateStepBadge" data-katex-mixed>معيار الوطني $20/20$</span>
+      </div>
+
+      <h2 class="modal-title small-title" id="gatePuzzleTitle">أثبت المعيار الرياضي لاجتياز المرحلة!</h2>
+
+      <div class="gate-visual-box">
+        <canvas id="gateCanvas" width="480" height="165"></canvas>
+        <div class="gate-slider-row hidden" id="gateSliderRow">
+          <label for="gateSlider" id="gateSliderLabel">معاينة تفاعلية [◀ ▶]:</label>
+          <input type="range" id="gateSlider" min="1" max="10" value="5" />
+          <span class="math-ltr" id="gateSliderVal"></span>
+        </div>
+      </div>
+
+      <div class="gate-prompt" id="gatePrompt"></div>
+
+      <div class="gate-options" id="gateOptions">
+        <button type="button" class="arcade-btn gate-opt-btn" id="gateOpt0" data-idx="0">
+          <span class="ps-dot cross">✕</span>
+          <span class="opt-label"></span>
+        </button>
+        <button type="button" class="arcade-btn gate-opt-btn" id="gateOpt1" data-idx="1">
+          <span class="ps-dot circle">◯</span>
+          <span class="opt-label"></span>
+        </button>
+        <button type="button" class="arcade-btn gate-opt-btn" id="gateOpt2" data-idx="2">
+          <span class="ps-dot sq">▢</span>
+          <span class="opt-label"></span>
+        </button>
+        <button type="button" class="arcade-btn gate-opt-btn" id="gateOpt3" data-idx="3">
+          <span class="ps-dot tri">△</span>
+          <span class="opt-label"></span>
+        </button>
+      </div>
+
+      <div class="gate-hint hidden" id="gateHintBox"></div>
+      <div class="gate-feedback hidden" id="gateFeedbackBox"></div>
+
+      <div class="gate-footer">
+        <button type="button" class="arcade-btn btn-secondary" id="btnGateHint">
+          <span>💡 تلميح منهجي [R1 / H]</span>
+        </button>
+        <button type="button" class="arcade-btn btn-ghost" id="btnGateSkip" title="تخطي إلى المرحلة التالية">
+          <span>الانتقال السريع ⏭</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       3. COMPREHENSIVE STUDY NOTEBOOK MODAL (دفتر دراسة الدوال — البنود 1–38)
+       ======================================================================= -->
+  <section class="modal-backdrop hidden" id="notebookModal" role="dialog" aria-modal="true" aria-labelledby="notebookTitle">
+    <div class="modal-card notebook-card glass-panel">
+      <div class="notebook-header">
+        <h2 class="modal-title small-title" id="notebookTitle" data-katex-mixed>📖 الدليل الشامل لدراسة الدوال — <span>$\text{2BAC PC}$ (البنود $1 \to 38$)</span></h2>
+        <button type="button" class="arcade-btn icon-btn" id="btnCloseNotebook" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="notebook-tabs" id="notebookTabs">
+        <button type="button" class="arcade-btn nb-tab active" data-tab="limits" data-katex-mixed>$1$. النهايات والمقاربات ($1\text{–}12$)</button>
+        <button type="button" class="arcade-btn nb-tab" data-tab="continuity" data-katex-mixed>$2$. الاتصال و $TVI$ و $f^{-1}$ ($13\text{–}22$)</button>
+        <button type="button" class="arcade-btn nb-tab" data-tab="derivation" data-katex-mixed>$3$. الاشتقاق والمماسات ($23\text{–}29$)</button>
+        <button type="button" class="arcade-btn nb-tab" data-tab="curve_study" data-katex-mixed>$4$. $g(x)$، التقعر والإنشاء ($30\text{–}38$)</button>
+        <button type="button" class="arcade-btn nb-tab" data-tab="lab_exam" data-katex-mixed>$5$. مختبر المنحنى و $20/20$</button>
+      </div>
+
+      <div class="notebook-content" id="notebookContent">
+        <!-- Populated dynamically with KaTeX + Interactive Curve Lab -->
+      </div>
+
+      <div class="modal-footer-end" style="justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+        <span style="font-size: 12px; color: var(--text-muted);">🎮 L1/R1 أو ◀▶ للتبويبات · ▲▼ للتمرير · ◯ للرجوع</span>
+        <button type="button" class="arcade-btn btn-primary" id="btnReturnFromNotebook">
+          <span>✕ العودة للمرحلة</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       4. FULL PAUSE MENU MODAL (Triggered by Options/Start, Esc, P, ⏸)
+       ======================================================================= -->
+  <section class="modal-backdrop hidden" id="pauseModal" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="modal-card pause-card glass-panel">
+      <h2 class="modal-title small-title" id="pauseTitle">إيقاف مؤقت — قائمة التحكم ⏸</h2>
+      <p class="modal-lead" id="pauseSubtitle" data-katex-mixed>الزمن متوقف مؤقتاً. تحكّم بالمسار أو افتح دفتر دراسة الدوال.</p>
+
+      <div class="pause-stack">
+        <button type="button" class="arcade-btn btn-primary pause-item gp-focused" id="btnPauseResume">✕ استئناف اللعب [Options / ◯ / Esc]</button>
+        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseRestart">🔄 إعادة المرحلة الحالية [▢ / R]</button>
+        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseNotebook" data-katex-mixed>📖 دفتر دراسة الدوال الشامل ($1\text{–}38$) [△ / H]</button>
+        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseLevels" data-katex-mixed>🌈 اختيار المرحلة ($1\text{–}7$) والقائمة الرئيسية</button>
+        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseMode" data-katex-mixed>🎓 تحدّي الوطني عند الباب: مفعل</button>
+        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseMusic">🎵 الموسيقى التوليدية: مفعلة</button>
+        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseAudio">🔊 المؤثرات والصوت: مفعل [Select / M]</button>
+        <a href="../../index.html?from=game" class="arcade-btn btn-ghost pause-item" id="btnPauseHub">◀ العودة إلى Math Arcade Hub</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       5. GAME / RUN VICTORY MODAL
+       ======================================================================= -->
+  <section class="modal-backdrop hidden" id="victoryModal" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+    <div class="modal-card victory-card glass-panel">
+      <div class="victory-stars" id="victoryStars">🌈⭐⭐⭐🌈</div>
+      <h2 class="modal-title" id="victoryTitle">اكتمل الطيف السباعي لدراسة الدوال! 🎉</h2>
+      <p class="modal-lead" id="victorySubtitle"></p>
+
+      <div class="victory-stats">
+        <div class="v-stat">
+          <small>الزمن الكلي</small>
+          <strong id="vRunTime" class="math-ltr">0:00.0</strong>
+        </div>
+        <div class="v-stat">
+          <small>السقوطات</small>
+          <strong id="vDeaths" class="math-ltr">0</strong>
+        </div>
+        <div class="v-stat">
+          <small>أفضل رقم</small>
+          <strong id="vBest" class="math-ltr">0:00.0</strong>
+        </div>
+      </div>
+
+      <div class="start-footer-actions">
+        <button type="button" class="arcade-btn btn-primary victoria-item gp-focused" id="btnReplayRun">
+          <span>✕ جولة جديدة من المرحلة 1</span>
+        </button>
+        <button type="button" class="arcade-btn btn-secondary victoria-item" id="btnVictoryNotebook">
+          <span>📖 مراجعة دفتر دراسة الدوال</span>
+        </button>
+        <a href="../../index.html?from=game" class="arcade-btn btn-ghost victoria-item" id="btnVictoryHub">
+          <span>◀ العودة للرئيسية</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <script src="../../shared/vendor/katex/katex.min.js"></script>
+  <script src="../../shared/katex-kit.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/curriculum.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/controls.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

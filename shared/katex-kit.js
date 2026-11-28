@@ -56,6 +56,7 @@
     if (!el) return;
     const raw = String(text || '');
     const cacheKey = 'M|' + raw;
+    if (el.dataset) el.dataset.katexRaw = raw;
     if (el.dataset && el.dataset.katexCacheKey === cacheKey) return;
     if (el.dataset) el.dataset.katexCacheKey = cacheKey;
 
@@ -129,7 +130,8 @@
     });
     root.querySelectorAll('[data-katex-mixed]').forEach(el => {
       const attr = el.getAttribute('data-katex-mixed');
-      renderMixed(el, attr || el.textContent);
+      const src = attr || (el.dataset && el.dataset.katexRaw) || el.textContent;
+      renderMixed(el, src);
     });
   }
 
