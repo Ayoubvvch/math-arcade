@@ -656,16 +656,19 @@ function drawSequencePillarsSection(ctx, pillars, world, time) {
     ctx.fillText(pil.lit ? `${pil.tag || ''} ✓` : (pil.tag || '1'), pil.x + pil.w / 2, pil.y + pil.h / 2);
   }
 
-  ctx.direction = 'rtl';
-  ctx.fillStyle = litCount === pillars.length ? '#34d399' : '#fde68a';
-  ctx.font = '900 13px Cairo, Tahoma, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(
-    litCount === pillars.length
-      ? (world.pillarBannerUnlocked || '✓ اكتملت السلسلة!')
-      : `${world.pillarBannerPrompt || 'امشِ فوق الأعمدة'} (${litCount}/${pillars.length})`,
+  const bannerText = litCount === pillars.length
+    ? (world.pillarBannerUnlocked || '✓ اكتملت السلسلة!')
+    : `${world.pillarBannerPrompt || 'امشِ فوق الأعمدة'} $(${litCount}/${pillars.length})$`;
+  drawMixedCanvasText(
+    ctx,
+    bannerText,
     (minX + maxX) / 2,
-    430 + Math.sin(time * 3) * 2
+    430 + Math.sin(time * 3) * 2,
+    13,
+    litCount === pillars.length ? '#34d399' : '#fde68a',
+    'center',
+    14,
+    '900'
   );
   ctx.restore();
 }
@@ -1089,7 +1092,7 @@ function drawCritter(ctx, cr, time) {
   ctx.moveTo(10, -7); ctx.lineTo(2, -4);
   ctx.stroke();
 
-  if (cr.label && /[\u0600-\u06FF]/.test(cr.label)) {
+  if (cr.label && (cr.label.includes('$') || /[\u0600-\u06FF]/.test(cr.label))) {
     drawMixedCanvasText(ctx, cr.label, 0, -23, 10.5, '#fecdd3', 'center', 11.5, '800');
   } else {
     drawCanvasMath(ctx, cr.label || 'err', 0, -24, 11.5, '#fecdd3', 'center');

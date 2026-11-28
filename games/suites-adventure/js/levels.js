@@ -54,7 +54,7 @@ window.QUEST_WORLDS = [
       { id: 'dom2', x: 905, y: 500, w: 58, h: 100, tag: 'P(1)', lit: false },
       { id: 'dom3', x: 975, y: 485, w: 58, h: 115, tag: 'P(2)', lit: false }
     ],
-    pillarBannerUnlocked: '✓ سلسلة الترجع اكتملت: P(n) ⇒ P(n+1)!',
+    pillarBannerUnlocked: '✓ سلسلة الترجع اكتملت: $P(n) \\Rightarrow P(n+1)$!',
     pillarBannerPrompt: 'امشِ فوق أعمدة الدومينو لتفعيل الترجع',
     questionBlocks: [
       { id: 'qb1_1', x: 245, y: 485, lessonId: 'seq_induction', label: 'P(n)' },
@@ -96,7 +96,7 @@ window.QUEST_WORLDS = [
       }
     ],
     critters: [
-      { id: 'c1_1', x: 465, y: 582, minX: 375, maxX: 565, speed: 66, label: 'u_0 \\text{ يكفي؟}' },
+      { id: 'c1_1', x: 465, y: 582, minX: 375, maxX: 565, speed: 66, label: '$u_0$ يكفي؟' },
       { id: 'c1_2', x: 1850, y: 582, minX: 1735, maxX: 1990, speed: 72, label: '(-1)^n \\to 0?' }
     ],
     checkpoints: [
@@ -202,7 +202,7 @@ window.QUEST_WORLDS = [
       }
     ],
     critters: [
-      { id: 'c2_1', x: 1320, y: 542, minX: 1180, maxX: 1430, speed: 70, label: 'n - p \\text{ حد؟}' },
+      { id: 'c2_1', x: 1320, y: 542, minX: 1180, maxX: 1430, speed: 70, label: '$n - p$ حد؟' },
       { id: 'c2_2', x: 1520, y: 322, minX: 1380, maxX: 1620, speed: 62, label: 'q = 1?' }
     ],
     checkpoints: [
@@ -271,8 +271,8 @@ window.QUEST_WORLDS = [
       { id: 'sq3', x: 615, y: 512, w: 72, h: 88, tag: 'v₃≤w₃', lit: false },
       { id: 'sq4', x: 695, y: 526, w: 72, h: 74, tag: '→ L', lit: false }
     ],
-    pillarBannerUnlocked: '✓ انطبق ممرّ الدركيين نحو النهاية L!',
-    pillarBannerPrompt: 'امشِ عبر أعمدة الحصر لمشاهدة اقتراب vₙ و wₙ',
+    pillarBannerUnlocked: '✓ انطبق ممرّ الدركيين نحو النهاية $L$!',
+    pillarBannerPrompt: 'امشِ عبر أعمدة الحصر لمشاهدة اقتراب $v_n$ و $w_n$',
     questionBlocks: [
       { id: 'qb3_1', x: 255, y: 485, lessonId: 'seq_q_limits', label: 'qⁿ' },
       { id: 'qb3_2', x: 965, y: 275, lessonId: 'seq_mono_conv', label: '↗≤M' },
