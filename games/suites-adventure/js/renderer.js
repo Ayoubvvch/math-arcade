@@ -517,6 +517,66 @@ function drawCanvasMath(ctx, expr, x, y, size = 13, color = '#ffffff', align = '
 }
 window.drawQuestCanvasMath = drawCanvasMath;
 
+function parseMixedCanvasSegments(text) {
+  const raw = String(text || '');
+  const segs = [];
+  const re = /\$([^$\n]+)\$/g;
+  let last = 0;
+  let m;
+  while ((m = re.exec(raw)) !== null) {
+    if (m.index > last) {
+      segs.push({ type: 'ar', val: raw.slice(last, m.index) });
+    }
+    segs.push({ type: 'math', tokens: parseMathTokens(m[1]) });
+    last = re.lastIndex;
+  }
+  if (last < raw.length) {
+    segs.push({ type: 'ar', val: raw.slice(last) });
+  }
+  return segs;
+}
+
+function measureMixedCanvasText(ctx, text, arSize = 11.5, mathSize = arSize * 1.12, fontWeight = '800') {
+  const segs = parseMixedCanvasSegments(text);
+  let total = 0;
+  for (const seg of segs) {
+    if (seg.type === 'math') {
+      seg.w = measureMathTokens(ctx, seg.tokens, mathSize);
+    } else {
+      ctx.font = `${fontWeight} ${arSize}px Cairo, Tahoma, sans-serif`;
+      seg.w = ctx.measureText(seg.val).width;
+    }
+    total += seg.w;
+  }
+  return { total, segs };
+}
+
+function drawMixedCanvasText(ctx, text, x, y, arSize = 11.5, color = '#ffffff', align = 'center', mathSize = arSize * 1.12, fontWeight = '800') {
+  ctx.save();
+  const { total, segs } = measureMixedCanvasText(ctx, text, arSize, mathSize, fontWeight);
+  let rightCursor = x;
+  if (align === 'center') rightCursor = x + total / 2;
+  else if (align === 'left') rightCursor = x + total;
+
+  ctx.textBaseline = 'middle';
+  for (const seg of segs) {
+    if (seg.type === 'math') {
+      ctx.direction = 'ltr';
+      renderMathTokens(ctx, seg.tokens, rightCursor - seg.w, y, mathSize, color);
+      rightCursor -= seg.w;
+    } else {
+      ctx.direction = 'rtl';
+      ctx.fillStyle = color;
+      ctx.font = `${fontWeight} ${arSize}px Cairo, Tahoma, sans-serif`;
+      ctx.textAlign = 'right';
+      ctx.fillText('\u2067' + seg.val + '\u2069', rightCursor, y);
+      rightCursor -= seg.w;
+    }
+  }
+  ctx.restore();
+  return total;
+}
+
 function drawLeftAsymptoteWall(ctx, world, camX) {
   if (camX > 280) return;
   ctx.save();
@@ -532,11 +592,7 @@ function drawLeftAsymptoteWall(ctx, world, camX) {
   ctx.setLineDash([]);
 
   if (world.leftWallLabelAr) {
-    ctx.direction = 'rtl';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#fda4af';
-    ctx.font = '800 12px Cairo, Tahoma, sans-serif';
-    ctx.fillText(world.leftWallLabelAr, 54, 122);
+    drawMixedCanvasText(ctx, world.leftWallLabelAr, 54, 122, 12, '#fda4af', 'left', 13, '800');
   }
   if (world.leftWallLabelMath) {
     drawCanvasMath(ctx, world.leftWallLabelMath, 54, 144, 13, '#fecdd3', 'left');
@@ -709,8 +765,9 @@ function drawPuzzleInfrastructure(ctx, pz) {
 function drawPuzzleInteractive(ctx, pz) {
   ctx.save();
   const arText = pz.signAr ? (pz.solved ? `✓ ${pz.signAr}` : `🧩 ${pz.signAr}`) : '';
-  ctx.font = '800 11.5px Cairo, Tahoma, sans-serif';
-  const arW = arText ? ctx.measureText(arText).width : 0;
+  const arSize = pz.signMath ? 11.5 : 12;
+  const arWeight = pz.signMath ? '800' : '900';
+  const arW = arText ? measureMixedCanvasText(ctx, arText, arSize, arSize * 1.12, arWeight).total : 0;
   const mathW = pz.signMath ? measureMathTokens(ctx, parseMathTokens(pz.signMath), 14.5) : 0;
   const sw = Math.max(304, Math.ceil(Math.max(arW, mathW)) + 42);
   const sh = pz.signMath ? 64 : 44;
@@ -721,20 +778,11 @@ function drawPuzzleInteractive(ctx, pz) {
   ctx.lineWidth = 2;
   roundRect(ctx, pz.signX - sw / 2, pz.signY - sh / 2, sw, sh, 10, false, true);
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
   if (pz.signMath) {
-    ctx.direction = 'rtl';
-    ctx.fillStyle = pz.solved ? '#a7f3d0' : '#fde68a';
-    ctx.font = '800 11.5px Cairo, Tahoma, sans-serif';
-    ctx.fillText(arText, pz.signX, pz.signY - 15);
+    drawMixedCanvasText(ctx, arText, pz.signX, pz.signY - 15, 11.5, pz.solved ? '#a7f3d0' : '#fde68a', 'center', 13, '800');
     drawCanvasMath(ctx, pz.signMath, pz.signX, pz.signY + 13, 14.5, '#ffffff', 'center');
   } else {
-    ctx.direction = 'rtl';
-    ctx.fillStyle = pz.solved ? '#a7f3d0' : '#fef3c7';
-    ctx.font = '900 12px Cairo, Tahoma, sans-serif';
-    ctx.fillText(arText, pz.signX, pz.signY);
+    drawMixedCanvasText(ctx, arText, pz.signX, pz.signY, 12, pz.solved ? '#a7f3d0' : '#fef3c7', 'center', 13.5, '900');
   }
 
   for (const opt of pz.options) {
@@ -1041,12 +1089,8 @@ function drawCritter(ctx, cr, time) {
   ctx.moveTo(10, -7); ctx.lineTo(2, -4);
   ctx.stroke();
 
-  if (cr.label && !cr.label.includes('\\') && /[\u0600-\u06FF]/.test(cr.label)) {
-    ctx.direction = 'rtl';
-    ctx.fillStyle = '#fecdd3';
-    ctx.font = '800 10.5px Cairo, Tahoma, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(cr.label, 0, -23);
+  if (cr.label && /[\u0600-\u06FF]/.test(cr.label)) {
+    drawMixedCanvasText(ctx, cr.label, 0, -23, 10.5, '#fecdd3', 'center', 11.5, '800');
   } else {
     drawCanvasMath(ctx, cr.label || 'err', 0, -24, 11.5, '#fecdd3', 'center');
   }

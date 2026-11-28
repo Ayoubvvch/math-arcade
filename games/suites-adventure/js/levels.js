@@ -27,7 +27,7 @@ window.QUEST_WORLDS = [
     width: 2840,
     height: 720,
     spawn: { x: 120, y: 550 },
-    leftWallLabelAr: 'بداية المجموعة ℕ — لا رتب سالبة!',
+    leftWallLabelAr: 'بداية المجموعة $\\mathbb{N}$ — لا رتب سالبة!',
     leftWallLabelMath: 'n \\in \\mathbb{N} \\; | \\; n \\ge n_0 = 0',
     platforms: [
       { x: 40, y: 600, w: 1320, h: 120, ground: true },
@@ -67,7 +67,7 @@ window.QUEST_WORLDS = [
         kind: 'pads',
         signX: 1165,
         signY: 495,
-        signAr: 'ما المكبر الصحيح للمتتالية على ℕ؟',
+        signAr: 'ما المكبر الصحيح للمتتالية على $\\mathbb{N}$؟',
         signMath: 'u_n = 3 - \\frac{2}{n + 1} \\;\\Rightarrow\\; u_n < ?',
         prompt: 'ما المكبر لـ $u_n = 3 - \\frac{2}{n+1}$؟',
         options: [
@@ -83,7 +83,7 @@ window.QUEST_WORLDS = [
         kind: 'blocks',
         signX: 2420,
         signY: 385,
-        signAr: 'علماً أن 1 < uₙ < 3، ما إشارة الفرق؟',
+        signAr: 'علماً أن $1 < u_n < 3$، ما إشارة الفرق؟',
         signMath: 'u_{n+1} - u_n = (3 - u_n)(u_n - 1)',
         prompt: 'ما إشارة $u_{n+1} - u_n$؟',
         options: [
@@ -189,7 +189,7 @@ window.QUEST_WORLDS = [
         kind: 'pads',
         signX: 2390,
         signY: 435,
-        signAr: 'لتكن vₙ = uₙ - 6 هندسية، ما أساسها q؟',
+        signAr: 'لتكن $v_n = u_n - 6$ هندسية، ما أساسها $q$؟',
         signMath: 'u_{n+1} = \\frac{1}{2} u_n + 3',
         prompt: 'ما أساس الهندسية $v_n = u_n - 6$؟',
         options: [
@@ -300,7 +300,7 @@ window.QUEST_WORLDS = [
         kind: 'pads',
         signX: 2480,
         signY: 495,
-        signAr: 'استنتج نهاية (uₙ) من المتفاوتة:',
+        signAr: 'استنتج نهاية $(u_n)$ من المتفاوتة:',
         signMath: '|u_n - 3| \\le \\left(\\frac{1}{2}\\right)^n \\;\\Rightarrow\\; \\lim u_n = ?',
         prompt: 'ما نهاية $u_n$؟',
         options: [
@@ -387,7 +387,7 @@ window.QUEST_WORLDS = [
         kind: 'blocks',
         signX: 950,
         signY: 385,
-        signAr: 'إذا كانت uₙ → 4، فما نهاية المركب؟',
+        signAr: 'إذا كانت $u_n \\to 4$، فما نهاية المركب؟',
         signMath: 'v_n = \\sqrt{u_n + 5} \\;\\Rightarrow\\; \\lim v_n = ?',
         prompt: 'احسب $\\lim \\sqrt{u_n + 5}$ لما $u_n \\to 4$:',
         options: [
@@ -403,7 +403,7 @@ window.QUEST_WORLDS = [
         kind: 'blocks',
         signX: 2580,
         signY: 385,
-        signAr: 'حلول f(x)=x هي -1 و 3، و uₙ ∈ [1, 3]:',
+        signAr: 'حلول $f(x)=x$ هي $-1$ و $3$، و $u_n \\in [1, 3]$:',
         signMath: 'L \\in [1, 3] \\;\\land\\; f(L)=L \\;\\Rightarrow\\; L = ?',
         prompt: 'أي نهاية نختار داخل $I = [1, 3]$؟',
         options: [
@@ -416,7 +416,7 @@ window.QUEST_WORLDS = [
       }
     ],
     critters: [
-      { id: 'c4_1', x: 580, y: 422, minX: 485, maxX: 705, speed: 68, label: 'نسيت f(I)⊂I!' },
+      { id: 'c4_1', x: 580, y: 422, minX: 485, maxX: 705, speed: 68, label: 'نسيت $f(I) \\subset I$!' },
       { id: 'c4_2', x: 2365, y: 582, minX: 2320, maxX: 2415, speed: 64, label: 'L \\notin I?' }
     ],
     checkpoints: [
