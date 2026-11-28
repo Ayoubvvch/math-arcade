@@ -173,6 +173,35 @@ function getGameArtworkSVG(game) {
     `;
   }
 
+  if (game.id === 'suites-adventure') {
+    return `
+      <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="saGlow" cx="56%" cy="50%" r="56%">
+            <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="#06161b" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="320" height="200" fill="#06161b" />
+        <circle cx="176" cy="100" r="88" fill="url(#saGlow)" />
+        <!-- Ground & Induction Domino Pillars -->
+        <rect x="24" y="152" width="272" height="10" rx="4" fill="#10b981" fill-opacity="0.7" />
+        <rect x="46" y="116" width="18" height="36" rx="3" fill="#0ea5e9" fill-opacity="0.35" stroke="#38bdf8" stroke-width="1.5" />
+        <rect x="74" y="104" width="18" height="48" rx="3" fill="#0ea5e9" fill-opacity="0.45" stroke="#38bdf8" stroke-width="1.5" />
+        <rect x="102" y="92" width="18" height="60" rx="3" fill="#10b981" fill-opacity="0.5" stroke="#34d399" stroke-width="1.5" />
+        <!-- Cobweb convergence curve + y=x -->
+        <line x1="138" y1="146" x2="254" y2="52" stroke="#94a3b8" stroke-dasharray="4 4" stroke-width="1.4" />
+        <path d="M138 124 Q 186 78, 258 58" fill="none" stroke="#34d399" stroke-width="2.6" />
+        <polyline points="150,146 150,114 188,114 188,88 226,88 226,68" fill="none" stroke="#fbbf24" stroke-width="2" />
+        <circle cx="242" cy="61" r="5" fill="#e879f9" />
+        <!-- Mario ? Lesson Block -->
+        <rect x="246" y="34" width="30" height="26" rx="5" fill="#f59e0b" stroke="#fef08a" stroke-width="2" />
+        <text x="261" y="52" text-anchor="middle" fill="#1e1b4b" font-family="JetBrains Mono, monospace" font-weight="900" font-size="15">?</text>
+        <text x="160" y="183" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11.5">P(n) • vₙ • qⁿ • f(L) = L</text>
+      </svg>
+    `;
+  }
+
   return `
     <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <rect width="320" height="200" fill="#070c18" />

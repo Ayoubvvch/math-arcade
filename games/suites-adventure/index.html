@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>مغامرة المتتاليات العددية من الصفر — 2BAC علوم فيزيائية | Math Arcade</title>
+  <meta name="description" content="لعبة منصات تعليمية بأسلوب Super Mario لتعلم المتتاليات العددية (البنود 39–50: الترجع، الرتابة، الحسابية والهندسية، المتتالية المساعدة، مصاديق التقارب، و u_{n+1}=f(u_n)) من الصفر لتلاميذ 2BAC علوم فيزيائية." />
+  <link rel="stylesheet" href="../../shared/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="ساحة مغامرة المتتاليات العددية"></canvas>
+
+  <!-- TOP HUD -->
+  <header class="hud-bar" id="hudBar">
+    <div class="hud-group hud-stats glass-panel">
+      <div class="world-pill" id="hudWorldLabel" data-katex-mixed>المستوى $1$: وادي الترجع $P(n)$</div>
+
+      <div class="stat-chip hearts-chip" title="قلوب الحياة">
+        <span id="hudHearts" class="hearts-icons">❤️❤️❤️</span>
+      </div>
+
+      <div class="stat-chip" title="العملات الرياضية">
+        <span class="chip-ico">🪙</span>
+        <span id="hudCoins" class="math-ltr">0 / 12</span>
+      </div>
+
+      <div class="stat-chip" title="الألغاز المحلولة">
+        <span class="chip-ico">🧩</span>
+        <span id="hudPuzzles" class="math-ltr">0 / 2</span>
+      </div>
+
+      <div class="stat-chip" title="بطاقات الدروس المكتشفة">
+        <span class="chip-ico">❓</span>
+        <span id="hudLessons" class="math-ltr">0 / 3</span>
+      </div>
+
+      <div class="wing-meter hidden" id="hudWingWrap" title="طاقة أجنحة القفز الهندسي qⁿ">
+        <span class="wing-ico">🪽</span>
+        <div class="wing-track">
+          <div class="wing-fill" id="hudWingFill" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <div class="stat-chip coord-chip" id="hudCoordChip" title="الرتبة الحالية وقيمة الحد على المتتالية">
+        <span id="hudCoordMath" class="math-ltr" data-katex="n=0,\; u_0=1.00"></span>
+      </div>
+    </div>
+
+    <div class="hud-group hud-actions">
+      <a href="../../index.html?from=game" class="arcade-btn tool-btn hub-btn" id="btnHubTop" title="العودة إلى قائمة الألعاب">
+        <span>◀ Hub</span>
+      </a>
+
+      <button type="button" class="arcade-btn tool-btn notebook-btn" id="btnOpenNotebook" title="دفتر المتتاليات من الصفر [H / △]">
+        <span>📖 الدروس من الصفر</span>
+      </button>
+
+      <button type="button" class="arcade-btn tool-btn" id="btnLevelMenu" title="اختيار المستوى">
+        <span>🗺️ المراحل</span>
+      </button>
+
+      <div class="gp-status disconnected" id="gpStatusPill" title="حالة يد التحكم">
+        <span>🎮</span>
+        <span id="gpStatusLabel">كيبورد</span>
+      </div>
+
+      <button type="button" class="arcade-btn icon-btn" id="btnToggleAudio" aria-label="تبديل الصوت" title="الصوت [M / Select]">🔊</button>
+      <button type="button" class="arcade-btn icon-btn" id="btnTogglePause" aria-label="إيقاف مؤقت" title="قائمة التوقف [Esc / P / Options]">⏸</button>
+    </div>
+  </header>
+
+  <!-- NON-BLOCKING EDUCATIONAL TOAST BANNER -->
+  <div class="world-toast" id="worldToast" aria-live="polite"></div>
+
+  <!-- CONTEXT PROMPT -->
+  <div class="context-pill hidden" id="contextPill"></div>
+
+  <!-- DESKTOP COMPACT LEGEND -->
+  <div class="desktop-legend glass-panel" id="desktopLegend">
+    <span><kbd>◀ ▶</kbd> / <kbd>A D</kbd> حركة</span>
+    <span><kbd>▲ ▼</kbd> / <kbd>W S</kbd> تسلق سلم</span>
+    <span><kbd>Space</kbd> / <kbd>✕</kbd> قفز وطيران</span>
+    <span><kbd>E</kbd> / <kbd>▢</kbd> فتح بوابة / قراءة</span>
+    <span><kbd>H</kbd> / <kbd>△</kbd> دفتر الدروس</span>
+    <span><kbd>Esc</kbd> / <kbd>Options</kbd> توقف</span>
+  </div>
+
+  <!-- TOUCH / ON-SCREEN MARIO CONTROLS -->
+  <div class="touch-controls" id="touchControls">
+    <div class="touch-dpad">
+      <button type="button" class="pad-btn pad-up" id="btnTouchUp" aria-label="أعلى / تسلق">▲</button>
+      <div class="pad-mid-row">
+        <button type="button" class="pad-btn pad-right" id="btnTouchRight" aria-label="يمين">▶</button>
+        <button type="button" class="pad-btn pad-left" id="btnTouchLeft" aria-label="يسار">◀</button>
+      </div>
+      <button type="button" class="pad-btn pad-down" id="btnTouchDown" aria-label="أسفل / تسلق">▼</button>
+    </div>
+
+    <div class="touch-actions">
+      <button type="button" class="act-btn act-interact" id="btnTouchInteract" title="تفاعل / فتح البوابة [E / ▢]">
+        <span class="ps-dot sq">▢</span>
+        <small>تفاعل</small>
+      </button>
+      <button type="button" class="act-btn act-jump" id="btnTouchJump" title="قفز / طيران [Space / ✕]">
+        <span class="ps-dot cross">✕</span>
+        <small id="touchJumpLabel">قفز</small>
+      </button>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       1. START & WORLD SELECT MODAL
+       ======================================================================= -->
+  <section class="modal-backdrop" id="startModal" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="modal-card start-card glass-panel">
+      <div class="start-hero">
+        <div class="hero-badge" data-katex-mixed>🎓 الثانية باكالوريا علوم فيزيائية • البنود $39 \to 50$ كاملة</div>
+        <h1 class="modal-title" id="startTitle" data-katex-mixed>مغامرة <span>$(u_n)$</span> • المتتاليات العددية من الصفر</h1>
+        <p class="modal-lead" data-katex-mixed>
+          تعلّم درس <strong>المتتاليات العددية</strong> بأسلوب <strong>Super Mario</strong> وفق منهجية الامتحان الوطني الصارمة! اقفز على مكعبات <span class="q-inline">?</span> لتفهم الترجع $P(n)$ والرتابة والمتتالية المساعدة $v_n$، طِر بأجنحة $q^n$، وحلّ ألغاز النقطة الصامدة $f(L)=L$ دون ضياع أي ربع نقطة!
+        </p>
+      </div>
+
+      <div class="world-grid" id="worldGrid">
+        <!-- Populated dynamically by game.js -->
+      </div>
+
+      <div class="quick-how-row">
+        <div class="how-chip" data-katex-mixed>❓ اضرب مكعبات <strong>?</strong> من الأسفل لاكتشاف القواعد الـ $12$ خطوة بخطوة</div>
+        <div class="how-chip" data-katex-mixed>🪜 اصعد السلالم بـ <strong>▲ ▼</strong> وحلّق بـ <strong>🪽 أجنحة $q^n$</strong> فوق الحواجز</div>
+        <div class="how-chip" data-katex-mixed>🛡️ تدرّب على صياغة الترجع والشروط الـ $5$ لـ $u_{n+1}=f(u_n)$ بلا أخطاء</div>
+      </div>
+
+      <div class="start-footer-actions">
+        <button type="button" class="arcade-btn btn-primary gp-focused" id="btnStartAdventure">
+          <span>✕</span>
+          <span id="btnStartLabel">ابدأ المستوى 1</span>
+        </button>
+
+        <button type="button" class="arcade-btn btn-secondary" id="btnOpenNotebookFromStart">
+          <span>📖 تصفح دفتر المتتاليات (△ / H)</span>
+        </button>
+
+        <a href="../../index.html?from=game" class="arcade-btn btn-ghost">
+          <span>◀ العودة للرئيسية</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       2. MINI LESSON DISCOVERY MODAL (? Block Bump)
+       ======================================================================= -->
+  <section class="modal-backdrop hidden" id="lessonModal" role="dialog" aria-modal="true" aria-labelledby="lessonTitle">
+    <div class="modal-card lesson-card glass-panel">
+      <div class="lesson-top-row">
+        <span class="lesson-pill" id="lessonPill">✨ منهجية الامتحان الوطني من الصفر</span>
+        <span class="lesson-step" id="lessonStepTag">بطاقة 1 / 3</span>
+      </div>
+
+      <h2 class="modal-title small-title" id="lessonTitle">عنوان الدرس</h2>
+
+      <div class="lesson-layout">
+        <div class="lesson-text-col">
+          <div class="lesson-body" id="lessonBody"></div>
+          <div class="lesson-formula-box" id="lessonFormulaBox"></div>
+          <div class="lesson-example-box" id="lessonExampleBox"></div>
+        </div>
+        <div class="lesson-visual-col">
+          <canvas id="lessonCanvas" width="320" height="210"></canvas>
+          <div class="canvas-caption" id="lessonCanvasCaption">رسم توضيحي</div>
+        </div>
+      </div>
+
+      <div class="modal-footer-end">
+        <button type="button" class="arcade-btn btn-primary gp-focused" id="btnCloseLesson">
+          <span>✕</span>
+          <span>فهمت! متابعة المغامرة [Space / ✕]</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       3. INTERACTIVE CASTLE GATE PUZZLE MODAL
+       ======================================================================= -->
+  <section class="modal-backdrop hidden" id="gatePuzzleModal" role="dialog" aria-modal="true" aria-labelledby="gatePuzzleTitle">
+    <div class="modal-card gate-card glass-panel">
+      <div class="lesson-top-row">
+        <span class="lesson-pill puzzle-pill" id="gateWorldBadge">🏰 لغز بوابة القلعة</span>
+        <span class="lesson-step" id="gateStepBadge">التحدي 1 / 2</span>
+      </div>
+
+      <h2 class="modal-title small-title" id="gatePuzzleTitle">افتح بوابة القلعة للوصول إلى الراية!</h2>
+
+      <div class="gate-visual-box">
+        <canvas id="gateCanvas" width="460" height="145"></canvas>
+        <div class="gate-slider-row hidden" id="gateSliderRow">
+          <label for="gateSlider" id="gateSliderLabel">حرّك الرتبة لمشاهدة التقارب [◀ ▶]:</label>
+          <input type="range" id="gateSlider" min="1" max="12" value="5" />
+          <span class="math-ltr" id="gateSliderVal" data-katex="n = 5"></span>
+        </div>
+      </div>
+
+      <div class="gate-prompt" id="gatePrompt"></div>
+
+      <div class="gate-options" id="gateOptions">
+        <button type="button" class="arcade-btn gate-opt-btn" id="gateOpt0" data-idx="0">
+          <span class="ps-dot cross">✕</span>
+          <span class="opt-label"></span>
+        </button>
+        <button type="button" class="arcade-btn gate-opt-btn" id="gateOpt1" data-idx="1">
+          <span class="ps-dot circle">◯</span>
+          <span class="opt-label"></span>
+        </button>
+        <button type="button" class="arcade-btn gate-opt-btn" id="gateOpt2" data-idx="2">
+          <span class="ps-dot sq">▢</span>
+          <span class="opt-label"></span>
+        </button>
+        <button type="button" class="arcade-btn gate-opt-btn" id="gateOpt3" data-idx="3">
+          <span class="ps-dot tri">△</span>
+          <span class="opt-label"></span>
+        </button>
+      </div>
+
+      <div class="gate-hint hidden" id="gateHintBox"></div>
+      <div class="gate-feedback hidden" id="gateFeedbackBox"></div>
+
+      <div class="gate-footer">
+        <button type="button" class="arcade-btn btn-secondary" id="btnGateHint">
+          <span>💡 تلميح منهجي [H / R1]</span>
+        </button>
+        <button type="button" class="arcade-btn btn-ghost" id="btnGateClose">
+          <span>العودة للمرحلة [Esc / Options]</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       4. STUDY NOTEBOOK MODAL (دفتر المتتاليات من الصفر — 39..50)
+       ======================================================================= -->
+  <section class="modal-backdrop hidden" id="notebookModal" role="dialog" aria-modal="true" aria-labelledby="notebookTitle">
+    <div class="modal-card notebook-card glass-panel">
+      <div class="notebook-header">
+        <h2 class="modal-title small-title" id="notebookTitle" data-katex-mixed>📖 دفتر المتتاليات العددية — <span>$\text{2BAC PC}$ ($39 \to 50$)</span></h2>
+        <button type="button" class="arcade-btn icon-btn" id="btnCloseNotebook" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="notebook-tabs" id="notebookTabs">
+        <button type="button" class="arcade-btn nb-tab active" data-tab="foundations" data-katex-mixed>$1$. الترجع والرتابة ($39\text{–}41$)</button>
+        <button type="button" class="arcade-btn nb-tab" data-tab="prog_aux" data-katex-mixed>$2$. الحسابية والهندسية و $v_n$ ($42\text{–}44$)</button>
+        <button type="button" class="arcade-btn nb-tab" data-tab="limits" data-katex-mixed>$3$. النهايات والدركيين ($45\text{–}47$)</button>
+        <button type="button" class="arcade-btn nb-tab" data-tab="fixed_exam" data-katex-mixed>$4$. $u_{n+1}=f(u_n)$ وملخص الوطني ($48\text{–}50$)</button>
+      </div>
+
+      <div class="notebook-content" id="notebookContent">
+        <!-- Rendered with KaTeX by game.js -->
+      </div>
+
+      <div class="modal-footer-end" style="justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+        <span style="font-size: 12px; color: var(--text-muted);">🎮 L1/R1 أو ◀▶ لتبديل التبويب · ▲▼ للتمرير · ◯ للرجوع</span>
+        <button type="button" class="arcade-btn btn-primary" id="btnReturnFromNotebook">
+          <span>✕ العودة للمغامرة</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       5. PAUSE MODAL (Triggered by Start/Options, Esc, P)
+       ======================================================================= -->
+  <section class="modal-backdrop hidden" id="pauseModal" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="modal-card pause-card glass-panel">
+      <h2 class="modal-title small-title" id="pauseTitle">إيقاف مؤقت — قائمة التحكم ⏸</h2>
+      <p class="modal-lead">راجع دفتر المتتاليات، بدّل المرحلة، أو استأنف المغامرة.</p>
+
+      <div class="pause-stack">
+        <button type="button" class="arcade-btn btn-primary pause-item gp-focused" id="btnPauseResume">✕ استئناف اللعب [◯ / Esc]</button>
+        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseNotebook">📖 فتح دفتر المتتاليات من الصفر [△]</button>
+        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseLevels" data-katex-mixed>🗺️ اختيار مستوى آخر ($1\text{–}4$)</button>
+        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseAudio">🔊 الصوت: مفعل [Select / M]</button>
+        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseRestart">🔄 إعادة هذا المستوى</button>
+        <a href="../../index.html?from=game" class="arcade-btn btn-ghost pause-item" id="btnPauseHub">◀ العودة إلى Math Arcade Hub</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       6. LEVEL VICTORY MODAL
+       ======================================================================= -->
+  <section class="modal-backdrop hidden" id="victoryModal" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+    <div class="modal-card victory-card glass-panel">
+      <div class="victory-stars" id="victoryStars">⭐⭐⭐</div>
+      <h2 class="modal-title" id="victoryTitle">أحسنت! أنهيت المستوى! 🎉</h2>
+      <p class="modal-lead" id="victorySubtitle"></p>
+
+      <div class="victory-stats">
+        <div class="v-stat">
+          <small>العملات</small>
+          <strong id="vCoins" class="math-ltr">12 / 12</strong>
+        </div>
+        <div class="v-stat">
+          <small>الدروس المكتشفة</small>
+          <strong id="vLessons" class="math-ltr">3 / 3</strong>
+        </div>
+        <div class="v-stat">
+          <small>الألغاز المحلولة</small>
+          <strong id="vPuzzles" class="math-ltr">2 / 2</strong>
+        </div>
+      </div>
+
+      <div class="takeaways-box" id="victoryTakeaways"></div>
+
+      <div class="start-footer-actions" style="justify-content: center;">
+        <button type="button" class="arcade-btn btn-primary victoria-item gp-focused" id="btnNextLevel">
+          <span>✕</span>
+          <span id="btnNextLevelLabel">الانتقال للمستوى التالي ▶</span>
+        </button>
+        <button type="button" class="arcade-btn btn-secondary victoria-item" id="btnVictoryLevels">🗺️ المراحل</button>
+        <a href="../../index.html?from=game" class="arcade-btn btn-ghost victoria-item">◀ القائمة الرئيسية</a>
+      </div>
+    </div>
+  </section>
+
+  <script src="../../shared/vendor/katex/katex.min.js"></script>
+  <script src="../../shared/katex-kit.js"></script>
+  <script src="js/lessons.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/controls.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

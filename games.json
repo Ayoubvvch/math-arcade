@@ -152,5 +152,35 @@
     "accentColor": "#c084fc",
     "status": "ready",
     "featured": true
+  },
+  {
+    "id": "suites-adventure",
+    "title": "مغامرة المتتاليات العددية (uₙ)",
+    "slug": "suites-adventure",
+    "category": "Suites",
+    "difficulty": "Beginner → 2BAC",
+    "difficultyLevel": 2,
+    "version": "1.0.0",
+    "description": "مغامرة منصّات بأسلوب Super Mario تشرح درس المتتاليات العددية كاملاً من الصفر (البنود $39 \\to 50$: الترجع $P(n)$، الرتابة، الحسابية والهندسية، المساعدة $v_n$، الدركيين، والشروط الـ $5$ للنقطة الصامدة $f(L)=L$) بمعيار انعدام الخصم لتلاميذ $\\text{2BAC PC}$.",
+    "mathConcepts": [
+      "البرهان بالترجع $P(n)\\implies P(n+1)$ والمحدودية والرتابة ($39\\text{–}41$)",
+      "الحسابية، الهندسية، عدد الحدود $(n-p+1)$، والمتتالية المساعدة $v_n$ ($42\\text{–}44$)",
+      "حالات $q^n$ الأربع، التقارب الرتيب، ومبرهنة الدركيين ($45\\text{–}47$)",
+      "نهاية $f(u_n)$ والشروط الخمسة الإلزامية لـ $u_{n+1}=f(u_n) \\implies f(L)=L$ ($48\\text{–}50$)"
+    ],
+    "controls": [
+      "Left Stick / A-D / ◀▶: الجري فوق منصات المتتاليات وأحجار الدومينو",
+      "W-S / ▲▼: تسلق السلالم نحو مكعبات الدروس ?",
+      "✕ (Cross / Space): قفز وطيران بأجنحة القفز الهندسي $q^n$",
+      "▢ (Square / E): فتح ألغاز القلعة التفاعلية وإعادة قراءة الدروس",
+      "△ (Triangle / H): فتح دفتر المتتاليات من الصفر ($39\\to 50$)",
+      "Options / P / Esc: فتح قائمة التوقف الكاملة"
+    ],
+    "path": "games/suites-adventure/index.html",
+    "badge": "2BAC Suites",
+    "icon": "Σ",
+    "accentColor": "#f59e0b",
+    "status": "ready",
+    "featured": true
   }
 ]
