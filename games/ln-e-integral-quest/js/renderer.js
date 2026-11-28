@@ -1,5 +1,6 @@
 /**
- * 60 FPS Super Mario-Style Mathematical Adventure Renderer
+ * 60 FPS Super Mario-Style Mathematical Adventure Renderer v2.0
+ * Full KaTeX-Font Canvas Math Typesetter + RTL/LTR Bidi Isolation + Juice & Trails
  */
 
 window.renderQuestFrame = function(ctx, viewW, viewH, state) {
@@ -26,27 +27,27 @@ window.renderQuestFrame = function(ctx, viewW, viewH, state) {
   ctx.save();
   ctx.translate(-camX, -camY);
 
-  // 3. Subtle World Curve Watermark (ln, e^x, or shaded ∫)
-  drawWorldMathBackdrop(ctx, world, camX, viewW);
+  // 3. Subtle World Curve Watermark (ln, e^x, ∫, or synthesis)
+  drawWorldMathBackdrop(ctx, world, camX, viewW, hero);
 
   // 4. Left Asymptote Boundary Wall
-  drawLeftAsymptoteWall(ctx, world, camX);
+  drawLeftAsymptoteWall(ctx, world, camX, time);
 
-  // 5. Updraft Wind Currents (Flying zones)
+  // 5. Updraft Wind Currents
   for (const up of state.updrafts) {
     if (up.x + up.w < camX - 40 || up.x > camX + viewW + 40) continue;
     drawUpdraft(ctx, up, time);
   }
 
-  // 6. Riemann Area Pillars (World 3 interactive mechanic)
+  // 6. World Interactive Pillars (ln sign / Riemann area / Between-curves area)
   if (state.areaPillars && state.areaPillars.length > 0) {
-    drawRiemannAreaSection(ctx, state.areaPillars, time);
+    drawWorldPillarsSection(ctx, state.areaPillars, world, time);
   }
 
-  // 7. Ground & Floating Platforms
+  // 7. Ground & Floating / Moving Platforms
   for (const plat of state.platforms) {
-    if (plat.x + plat.w < camX - 40 || plat.x > camX + viewW + 40) continue;
-    drawPlatform(ctx, plat, world.theme);
+    if (plat.x + plat.w < camX - 60 || plat.x > camX + viewW + 60) continue;
+    drawPlatform(ctx, plat, world.theme, time);
   }
 
   // 8. Puzzle Bridges & Barriers + Connecting Wires
@@ -54,16 +55,26 @@ window.renderQuestFrame = function(ctx, viewW, viewH, state) {
     drawPuzzleInfrastructure(ctx, pz, time);
   }
 
-  // 9. Ladders (Climbing!)
+  // 9. Ladders
   for (const lad of state.ladders) {
     if (lad.x + 50 < camX || lad.x - 50 > camX + viewW) continue;
     drawLadder(ctx, lad, hero);
   }
 
-  // 10. Springs & Wings Power-ups
+  // 10. Springs, Sky Rings, Hearts & Wings Power-ups
   for (const sp of state.springs) {
     if (sp.x + 60 < camX || sp.x - 60 > camX + viewW) continue;
     drawSpring(ctx, sp, time);
+  }
+  for (const rg of (state.rings || [])) {
+    if (rg.collected) continue;
+    if (rg.x + 70 < camX || rg.x - 70 > camX + viewW) continue;
+    drawSkyRing(ctx, rg, time);
+  }
+  for (const ht of (state.hearts || [])) {
+    if (ht.collected) continue;
+    if (ht.x + 50 < camX || ht.x - 50 > camX + viewW) continue;
+    drawHeartPickup(ctx, ht, time);
   }
   for (const wg of state.wings) {
     if (wg.collected) continue;
@@ -77,7 +88,10 @@ window.renderQuestFrame = function(ctx, viewW, viewH, state) {
     drawCheckpoint(ctx, cp, time);
   }
 
-  // 12. Mystery ? Lesson Blocks
+  // 12. Mystery ? Lesson Blocks & Pop-out Coins
+  for (const cp of (state.coinPops || [])) {
+    drawCoin(ctx, { x: cp.x, y: cp.y }, time * 2.2);
+  }
   for (const qb of state.questionBlocks) {
     if (qb.x + 60 < camX || qb.x - 60 > camX + viewW) continue;
     drawQuestionBlock(ctx, qb, time);
@@ -98,14 +112,17 @@ window.renderQuestFrame = function(ctx, viewW, viewH, state) {
   // 15. Castle Door & Goal Flagpole
   drawCastleAndFlag(ctx, state, time);
 
-  // 16. Math Critters (Mario Goomba-style)
+  // 16. Math Critters (Exam Pitfall Goombas)
   for (const cr of state.critters) {
     if (!cr.alive && cr.squishTimer <= 0) continue;
-    if (cr.x + 60 < camX || cr.x - 60 > camX + viewW) continue;
+    if (cr.x + 70 < camX || cr.x - 70 > camX + viewW) continue;
     drawCritter(ctx, cr, time);
   }
 
-  // 17. Hero Explorer ("لبيب الرياضي")
+  // 17. Dash Afterimages & Hero Explorer ("لبيب الرياضي")
+  for (const gh of (state.afterimages || [])) {
+    drawHeroAfterimage(ctx, gh);
+  }
   drawMarioHero(ctx, hero, time);
 
   // 18. Particles & Floating Popups
@@ -121,17 +138,26 @@ window.renderQuestFrame = function(ctx, viewW, viewH, state) {
   for (const ft of state.floatingTexts) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, ft.life / 0.35);
-    ctx.direction = ft.ltr ? 'ltr' : 'rtl';
-    ctx.font = '900 13px Cairo, Tahoma, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#030712';
-    ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
-    ctx.fillStyle = ft.color;
-    ctx.fillText(ft.text, ft.x, ft.y);
+    if (ft.text.includes('$') || /[\u0600-\u06FF]/.test(ft.text)) {
+      drawMixedCanvasText(ctx, ft.text, ft.x, ft.y, 12, ft.color, 'center', 13, '900');
+    } else {
+      ctx.direction = 'ltr';
+      ctx.font = '900 13px Cairo, Tahoma, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#030712';
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
     ctx.restore();
   }
 
   ctx.restore();
+
+  // 19. Subtle Mini Level Progress Rail (only in play mode on wide enough screens)
+  if (state.mode === 'play' && viewW >= 540) {
+    drawProgressRail(ctx, viewW, viewH, state);
+  }
 
   // Soft Damage Vignette
   if (state.hurtFlash > 0.02) {
@@ -143,12 +169,11 @@ window.renderQuestFrame = function(ctx, viewW, viewH, state) {
 
 function drawParallaxBackdrop(ctx, viewW, viewH, camX, world, time) {
   ctx.save();
-  // Soft distant stars / sparkles
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-  for (let i = 0; i < 28; i++) {
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+  for (let i = 0; i < 32; i++) {
     const sx = ((i * 197 + 40 - camX * 0.12) % viewW + viewW) % viewW;
     const sy = 45 + ((i * 89) % (viewH * 0.52));
-    const r = (i % 3 === 0) ? 2 : 1.3;
+    const r = (i % 3 === 0) ? 2.1 : 1.3;
     ctx.globalAlpha = 0.25 + 0.3 * Math.sin(time * 2 + i);
     ctx.beginPath();
     ctx.arc(sx, sy, r, 0, Math.PI * 2);
@@ -156,7 +181,6 @@ function drawParallaxBackdrop(ctx, viewW, viewH, camX, world, time) {
   }
   ctx.globalAlpha = 1;
 
-  // Fluffy Mario-style distant hills / clouds
   ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
   for (let i = -1; i < 7; i++) {
     const hx = i * 360 - ((camX * 0.25) % 360);
@@ -166,7 +190,6 @@ function drawParallaxBackdrop(ctx, viewW, viewH, camX, world, time) {
     ctx.fill();
   }
 
-  // Floating decorative clouds
   ctx.fillStyle = 'rgba(255, 255, 255, 0.065)';
   for (let i = 0; i < 6; i++) {
     const cx = ((i * 340 + 80 - camX * 0.35) % (viewW + 240) + (viewW + 240)) % (viewW + 240) - 120;
@@ -180,60 +203,49 @@ function drawParallaxBackdrop(ctx, viewW, viewH, camX, world, time) {
   ctx.restore();
 }
 
-function drawWorldMathBackdrop(ctx, world, camX, viewW) {
+function drawWorldMathBackdrop(ctx, world, camX, viewW, hero) {
   ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   const x0 = Math.max(80, camX - 20);
   const x1 = Math.min(world.width - 40, camX + viewW + 20);
-  for (let x = x0; x <= x1; x += 24) {
+  const evalY = (x) => {
     const t = (x - 80) / 380;
-    let y = 480;
-    if (world.theme.curveKind === 'ln') {
-      y = 480 - Math.log(Math.max(0.2, t + 0.2)) * 95;
-    } else if (world.theme.curveKind === 'exp') {
-      y = 540 - Math.min(420, Math.exp(t * 0.75) * 32);
-    } else if (world.theme.curveKind === 'integral') {
-      y = 440 - Math.sin(t * 1.3) * 75 - t * 24;
-    } else {
-      y = 470 - Math.sin(t * 1.1) * 60 - Math.log(t + 1) * 45;
-    }
+    if (world.theme.curveKind === 'ln') return 480 - Math.log(Math.max(0.2, t + 0.2)) * 95;
+    if (world.theme.curveKind === 'exp') return 540 - Math.min(420, Math.exp(t * 0.75) * 32);
+    if (world.theme.curveKind === 'integral') return 440 - Math.sin(t * 1.3) * 75 - t * 24;
+    return 470 - Math.sin(t * 1.1) * 60 - Math.log(t + 1) * 45;
+  };
+  for (let x = x0; x <= x1; x += 22) {
+    const y = evalY(x);
     if (x === x0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
   ctx.stroke();
+
+  // Live glowing probe point on the watermark curve synced with hero.x!
+  if (hero.x >= 80 && hero.x <= world.width - 40) {
+    const py = evalY(hero.x);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.setLineDash([4, 5]);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(hero.x, hero.y);
+    ctx.lineTo(hero.x, py);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = world.theme.accent;
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath();
+    ctx.arc(hero.x, py, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
-function isolateLtrInRtl(str) {
-  // Isolate LTR math spans inside Canvas RTL text using Unicode LRI..PDI isolates
-  return String(str || '').replace(
-    /[A-Za-z0-9\]\[(){}|eˣ⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻₀₁₂₃₄₅₆₇₈₉∞∫.,+\-*/=<>≤≥≠∈∉ℝℚℕ⇒⇔→←_]+(?:\s+[A-Za-z0-9\]\[(){}|eˣ⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻₀₁₂₃₄₅₆₇₈₉∞∫.,+\-*/=<>≤≥≠∈∉ℝℚℕ⇒⇔→←_]+)*/g,
-    (m) => {
-      let clean = m.replace(/^\s*[)]+\s*/, '').replace(/\s*[(]+\s*$/, '');
-      if (!clean || /^[.,+\-*/=<>()\[\]{}:\s_]+$/.test(clean)) return m;
-      const pre = m.slice(0, m.indexOf(clean));
-      const post = m.slice(m.indexOf(clean) + clean.length);
-      return `${pre}\u2066${clean}\u2069${post}`;
-    }
-  );
-}
-
-function splitPuzzleSignPrompt(pz) {
-  if (pz && (pz.signAr || pz.signMath)) {
-    return { ar: pz.signAr || '', math: pz.signMath || '' };
-  }
-  const s = String(pz?.prompt || pz || '');
-  const idx = s.indexOf(':');
-  if (idx !== -1) {
-    return { ar: s.slice(0, idx + 1).trim(), math: s.slice(idx + 1).trim() };
-  }
-  return { ar: isolateLtrInRtl(s), math: '' };
-}
-
 // =========================================================================
-// CANVAS KATEX-FONT MATHEMATICAL TYPESETTER (Fractions, Integrals, Sup/Sub)
+// CANVAS KATEX-FONT MATHEMATICAL TYPESETTER (Fractions, Roots, Limits, Integrals, Sup/Sub)
 // =========================================================================
 function parseMathTokens(src) {
   const s = String(src || '');
@@ -265,6 +277,8 @@ function parseMathTokens(src) {
   while (i < s.length) {
     const ch = s[i];
     if (ch === '\\') {
+      if (s.startsWith('\\left', i)) { i += 5; continue; }
+      if (s.startsWith('\\right', i)) { i += 6; continue; }
       if (s.startsWith('\\frac', i)) {
         i += 5;
         const num = readGroup();
@@ -272,9 +286,37 @@ function parseMathTokens(src) {
         tokens.push({ type: 'frac', num: parseMathTokens(num), den: parseMathTokens(den) });
         continue;
       }
+      if (s.startsWith('\\sqrt', i)) {
+        i += 5;
+        const rad = readGroup();
+        tokens.push({ type: 'sqrt', rad: parseMathTokens(rad) });
+        continue;
+      }
+      if (s.startsWith('\\mathbb', i)) {
+        i += 7;
+        const letter = readGroup();
+        const bbMap = { N: 'ℕ', R: 'ℝ', Q: 'ℚ', Z: 'ℤ', C: 'ℂ' };
+        tokens.push({ type: 'op', val: bbMap[letter] || letter });
+        continue;
+      }
+      if (s.startsWith('\\mathcal', i)) {
+        i += 8;
+        const letter = readGroup();
+        const calMap = { A: '𝒜', B: 'ℬ', C: '𝒞', F: 'ℱ', S: '𝒮' };
+        tokens.push({ type: 'var', val: calMap[letter] || letter });
+        continue;
+      }
       if (s.startsWith('\\text', i)) {
         i += 5;
         tokens.push({ type: 'text', val: readGroup() });
+        continue;
+      }
+      if (s.startsWith('\\lim', i)) {
+        i += 4;
+        let sub = null;
+        while (i < s.length && s[i] === ' ') i++;
+        if (s[i] === '_') { i++; sub = parseMathTokens(readGroup()); }
+        tokens.push({ type: 'lim', sub });
         continue;
       }
       if (s.startsWith('\\int', i)) {
@@ -288,15 +330,19 @@ function parseMathTokens(src) {
         tokens.push({ type: 'int', sub, sup });
         continue;
       }
-      const cmdMatch = s.slice(i).match(/^\\([A-Za-z]+|[,;| ]|&)/);
+      const cmdMatch = s.slice(i).match(/^\\([A-Za-z]+|[,;| ]|&|\{|\})/);
       if (cmdMatch) {
         i += cmdMatch[0].length;
         const cmd = cmdMatch[1];
         const symMap = {
           ln: 'ln', sin: 'sin', cos: 'cos', exp: 'exp',
-          infty: '∞', Rightarrow: '⇒', implies: '⇒', to: '→',
-          le: '≤', ge: '≥', ne: '≠', cdot: '·', times: '×',
-          bullet: '•', ',': ' ', ';': '  ', ' ': ' ', '&': '&'
+          infty: '∞', Rightarrow: '⇒', implies: '⇒', iff: '⇔',
+          to: '→', mapsto: '↦', le: '≤', ge: '≥', ne: '≠', neq: '≠',
+          approx: '≈', emptyset: '∅', forall: '∀', exists: '∃',
+          in: '∈', notin: '∉', subset: '⊂', setminus: '\\',
+          cdot: '·', times: '×', bullet: '•', land: '∧', lor: '∨',
+          sum: '∑', ',': ' ', ';': '  ', ' ': ' ', '&': '&',
+          '{': '{', '}': '}'
         };
         tokens.push({ type: 'op', val: symMap[cmd] ?? cmd });
         continue;
@@ -354,9 +400,21 @@ function measureMathTokens(ctx, tokens, size) {
       w += Math.max(nw, dw) + size * 0.35;
       continue;
     }
+    if (tok.type === 'sqrt') {
+      const rw = measureMathTokens(ctx, tok.rad, size * 0.9);
+      w += rw + size * 0.65;
+      continue;
+    }
+    if (tok.type === 'lim') {
+      ctx.font = `600 ${size}px KaTeX_Main, Cambria Math, serif`;
+      const lw = ctx.measureText('lim').width;
+      const sw = tok.sub ? measureMathTokens(ctx, tok.sub, size * 0.62) : 0;
+      w += Math.max(lw, sw) + size * 0.16;
+      continue;
+    }
     if (tok.type === 'int') {
       ctx.font = `${Math.round(size * 1.25)}px KaTeX_Main, Cambria Math, serif`;
-      let iw = ctx.measureText('∫').width;
+      const iw = ctx.measureText('∫').width;
       const sw = tok.sub ? measureMathTokens(ctx, tok.sub, size * 0.64) : 0;
       const uw = tok.sup ? measureMathTokens(ctx, tok.sup, size * 0.64) : 0;
       w += iw + Math.max(sw, uw) + size * 0.12;
@@ -399,6 +457,31 @@ function renderMathTokens(ctx, tokens, x, y, size, color) {
       ctx.stroke();
       renderMathTokens(ctx, tok.den, cx + (fw - dw) / 2, y + size * 0.46, subSz, color);
       cx += fw + size * 0.1;
+      continue;
+    }
+    if (tok.type === 'sqrt') {
+      const subSz = size * 0.9;
+      const rw = measureMathTokens(ctx, tok.rad, subSz);
+      const lead = size * 0.52;
+      ctx.lineWidth = Math.max(1.2, size * 0.085);
+      ctx.beginPath();
+      ctx.moveTo(cx + 1, y + size * 0.12);
+      ctx.lineTo(cx + lead * 0.4, y + size * 0.42);
+      ctx.lineTo(cx + lead * 0.85, y - size * 0.48);
+      ctx.lineTo(cx + lead + rw + size * 0.08, y - size * 0.48);
+      ctx.stroke();
+      renderMathTokens(ctx, tok.rad, cx + lead, y + size * 0.04, subSz, color);
+      cx += lead + rw + size * 0.14;
+      continue;
+    }
+    if (tok.type === 'lim') {
+      ctx.font = `600 ${size}px KaTeX_Main, Cambria Math, serif`;
+      const lw = ctx.measureText('lim').width;
+      const sw = tok.sub ? measureMathTokens(ctx, tok.sub, size * 0.62) : 0;
+      const bw = Math.max(lw, sw);
+      ctx.fillText('lim', cx + (bw - lw) / 2, y - size * 0.06);
+      if (tok.sub) renderMathTokens(ctx, tok.sub, cx + (bw - sw) / 2, y + size * 0.48, size * 0.62, color);
+      cx += bw + size * 0.16;
       continue;
     }
     if (tok.type === 'int') {
@@ -452,37 +535,86 @@ function drawCanvasMath(ctx, expr, x, y, size = 13, color = '#ffffff', align = '
 }
 window.drawQuestCanvasMath = drawCanvasMath;
 
-function drawLeftAsymptoteWall(ctx, world, camX) {
-  if (camX > 280) return;
+function parseMixedCanvasSegments(text) {
+  const raw = String(text || '');
+  const segs = [];
+  const re = /\$([^$\n]+)\$/g;
+  let last = 0;
+  let m;
+  while ((m = re.exec(raw)) !== null) {
+    if (m.index > last) {
+      segs.push({ type: 'ar', val: raw.slice(last, m.index) });
+    }
+    segs.push({ type: 'math', tokens: parseMathTokens(m[1]) });
+    last = re.lastIndex;
+  }
+  if (last < raw.length) {
+    segs.push({ type: 'ar', val: raw.slice(last) });
+  }
+  return segs;
+}
+
+function measureMixedCanvasText(ctx, text, arSize = 11.5, mathSize = arSize * 1.12, fontWeight = '800') {
+  const segs = parseMixedCanvasSegments(text);
+  let total = 0;
+  for (const seg of segs) {
+    if (seg.type === 'math') {
+      seg.w = measureMathTokens(ctx, seg.tokens, mathSize);
+    } else {
+      ctx.font = `${fontWeight} ${arSize}px Cairo, Tahoma, sans-serif`;
+      seg.w = ctx.measureText(seg.val).width;
+    }
+    total += seg.w;
+  }
+  return { total, segs };
+}
+
+function drawMixedCanvasText(ctx, text, x, y, arSize = 11.5, color = '#ffffff', align = 'center', mathSize = arSize * 1.12, fontWeight = '800') {
+  ctx.save();
+  const { total, segs } = measureMixedCanvasText(ctx, text, arSize, mathSize, fontWeight);
+  let rightCursor = x;
+  if (align === 'center') rightCursor = x + total / 2;
+  else if (align === 'left') rightCursor = x + total;
+
+  ctx.textBaseline = 'middle';
+  for (const seg of segs) {
+    if (seg.type === 'math') {
+      ctx.direction = 'ltr';
+      renderMathTokens(ctx, seg.tokens, rightCursor - seg.w, y, mathSize, color);
+      rightCursor -= seg.w;
+    } else {
+      ctx.direction = 'rtl';
+      ctx.fillStyle = color;
+      ctx.font = `${fontWeight} ${arSize}px Cairo, Tahoma, sans-serif`;
+      ctx.textAlign = 'right';
+      ctx.fillText('\u2067' + seg.val + '\u2069', rightCursor, y);
+      rightCursor -= seg.w;
+    }
+  }
+  ctx.restore();
+  return total;
+}
+
+function drawLeftAsymptoteWall(ctx, world, camX, time) {
+  if (camX > 300) return;
   ctx.save();
   ctx.fillStyle = 'rgba(244, 63, 94, 0.16)';
   ctx.fillRect(0, 0, 40, world.height);
   ctx.strokeStyle = '#fb7185';
   ctx.lineWidth = 3;
   ctx.setLineDash([8, 6]);
+  ctx.lineDashOffset = -time * 18;
   ctx.beginPath();
   ctx.moveTo(40, 0);
   ctx.lineTo(40, world.height);
   ctx.stroke();
   ctx.setLineDash([]);
 
-  if (world.leftWallLabelAr || world.leftWallLabelMath) {
-    ctx.textAlign = 'left';
-    if (world.leftWallLabelAr) {
-      ctx.direction = 'rtl';
-      ctx.fillStyle = '#fda4af';
-      ctx.font = '800 12px Cairo, Tahoma, sans-serif';
-      ctx.fillText(world.leftWallLabelAr, 54, 122);
-    }
-    if (world.leftWallLabelMath) {
-      drawCanvasMath(ctx, world.leftWallLabelMath, 54, 142, 13, '#fecdd3', 'left');
-    }
-  } else {
-    ctx.direction = 'rtl';
-    ctx.fillStyle = '#fda4af';
-    ctx.font = '800 12px Cairo, Tahoma, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(isolateLtrInRtl(world.leftWallLabel || 'بداية المجال'), 280, 130);
+  if (world.leftWallLabelAr) {
+    drawMixedCanvasText(ctx, world.leftWallLabelAr, 54, 122, 12, '#fda4af', 'left', 13, '800');
+  }
+  if (world.leftWallLabelMath) {
+    drawCanvasMath(ctx, world.leftWallLabelMath, 54, 144, 13, '#fecdd3', 'left');
   }
   ctx.restore();
 }
@@ -491,16 +623,16 @@ function drawUpdraft(ctx, up, time) {
   ctx.save();
   const grad = ctx.createLinearGradient(up.x, up.y + up.h, up.x, up.y);
   grad.addColorStop(0, 'rgba(56, 189, 248, 0.04)');
-  grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.18)');
-  grad.addColorStop(1, 'rgba(251, 191, 36, 0.04)');
+  grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.2)');
+  grad.addColorStop(1, 'rgba(251, 191, 36, 0.05)');
   ctx.fillStyle = grad;
   ctx.fillRect(up.x, up.y, up.w, up.h);
 
-  ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.5)';
   ctx.lineWidth = 2;
   const cx = up.x + up.w / 2;
   for (let i = 0; i < 6; i++) {
-    const offset = ((time * 95 + i * 65) % up.h);
+    const offset = ((time * 105 + i * 65) % up.h);
     const cy = up.y + up.h - offset;
     ctx.beginPath();
     ctx.moveTo(cx - 16, cy + 8);
@@ -509,72 +641,85 @@ function drawUpdraft(ctx, up, time) {
     ctx.stroke();
   }
 
-  ctx.direction = 'rtl';
-  ctx.fillStyle = '#bae6fd';
-  ctx.font = '800 11px Cairo, Tahoma, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(isolateLtrInRtl(up.label || 'تيار صاعد'), cx, up.y + 18);
+  drawMixedCanvasText(ctx, up.label || 'تيار صاعد', cx, up.y + 18, 11, '#bae6fd', 'center', 12, '800');
   ctx.restore();
 }
 
-function drawRiemannAreaSection(ctx, pillars, time) {
+function drawWorldPillarsSection(ctx, pillars, world, time) {
   ctx.save();
   const first = pillars[0];
   const last = pillars[pillars.length - 1];
   const minX = first.x - 10;
   const maxX = last.x + last.w + 10;
+  const kind = first.kind || 'riemann';
 
-  // Draw target smooth curve above the Riemann pillars
-  ctx.strokeStyle = '#fbbf24';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  for (let i = 0; i <= 30; i++) {
-    const px = minX + ((maxX - minX) * i) / 30;
-    const py = 468 + Math.sin((px - minX) * 0.015) * 26;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
+  // Target curve above pillars for riemann & between
+  if (kind === 'riemann' || kind === 'between') {
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 32; i++) {
+      const px = minX + ((maxX - minX) * i) / 32;
+      const py = kind === 'riemann'
+        ? 466 + Math.sin((px - minX) * 0.015) * 26
+        : 525 - Math.pow((px - minX) / Math.max(1, maxX - minX), 1.4) * 58;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
 
   let litCount = 0;
   for (const pil of pillars) {
     if (pil.lit) litCount++;
-    ctx.fillStyle = pil.lit ? 'rgba(16, 185, 129, 0.42)' : 'rgba(56, 189, 248, 0.14)';
+    const fillProg = pil.lit ? (pil.fillAnim ?? 1) : 0;
+    const isNegLn = kind === 'ln_sign' && pil.tag.includes('<0');
+    const baseFill = isNegLn ? 'rgba(244, 63, 94, 0.16)' : 'rgba(56, 189, 248, 0.14)';
+    const litFill = isNegLn ? 'rgba(251, 113, 133, 0.42)' : kind === 'between' ? 'rgba(232, 121, 249, 0.38)' : 'rgba(16, 185, 129, 0.42)';
+    const litStroke = isNegLn ? '#fb7185' : kind === 'between' ? '#e879f9' : '#34d399';
+
+    ctx.fillStyle = baseFill;
     ctx.fillRect(pil.x, pil.y, pil.w, pil.h);
-    ctx.strokeStyle = pil.lit ? '#34d399' : 'rgba(125, 211, 252, 0.65)';
+    if (fillProg > 0) {
+      const fh = pil.h * fillProg;
+      ctx.fillStyle = litFill;
+      ctx.fillRect(pil.x, pil.y + (pil.h - fh), pil.w, fh);
+    }
+
+    ctx.strokeStyle = pil.lit ? litStroke : 'rgba(125, 211, 252, 0.65)';
     ctx.lineWidth = 2;
     if (!pil.lit) ctx.setLineDash([5, 4]);
     ctx.strokeRect(pil.x, pil.y, pil.w, pil.h);
     ctx.setLineDash([]);
 
-    ctx.direction = 'ltr';
-    ctx.fillStyle = pil.lit ? '#ecfdf5' : '#bae6fd';
-    ctx.font = '900 13px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(pil.lit ? '+1 ✓' : '1', pil.x + pil.w / 2, pil.y + pil.h / 2);
+    const tagExpr = pil.lit ? `${pil.tag}\\;✓` : (pil.tag || '1');
+    drawCanvasMath(ctx, tagExpr, pil.x + pil.w / 2, pil.y + pil.h / 2, 11, pil.lit ? '#ffffff' : '#bae6fd', 'center');
   }
 
-  ctx.direction = 'rtl';
-  ctx.fillStyle = litCount === pillars.length ? '#34d399' : '#fde68a';
-  ctx.font = '900 13px Cairo, Tahoma, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(
-    litCount === pillars.length
-      ? `أحسنت! مجموع المساحة = ${litCount} مستطيلات ✓`
-      : `امشِ فوق الأعمدة لتلوين المساحة (${litCount}/${pillars.length})`,
+  const bannerY = kind === 'between' ? 430 : kind === 'ln_sign' ? 452 : 385;
+  const bannerText = litCount === pillars.length
+    ? (world.pillarBannerUnlocked || '✓ اكتملت السلسلة!')
+    : `${world.pillarBannerPrompt || 'امشِ فوق الأعمدة'} — $(${litCount}/${pillars.length})$`;
+  drawMixedCanvasText(
+    ctx,
+    bannerText,
     (minX + maxX) / 2,
-    385 + Math.sin(time * 3) * 2
+    bannerY + Math.sin(time * 3) * 2,
+    12.5,
+    litCount === pillars.length ? '#34d399' : '#fde68a',
+    'center',
+    13.5,
+    '900'
   );
   ctx.restore();
 }
 
-function drawPlatform(ctx, plat, theme) {
+function drawPlatform(ctx, plat, theme, time) {
   ctx.save();
   if (plat.ground) {
     ctx.fillStyle = theme.groundFill;
     ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
 
-    // Brick / stone subtle pattern
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
     ctx.lineWidth = 1;
     for (let bx = plat.x; bx < plat.x + plat.w; bx += 48) {
@@ -584,27 +729,54 @@ function drawPlatform(ctx, plat, theme) {
       ctx.stroke();
     }
 
-    // Top turf / cap
     ctx.fillStyle = theme.groundTop;
     ctx.fillRect(plat.x, plat.y, plat.w, 12);
   } else {
-    ctx.fillStyle = theme.platFill;
+    // Draw subtle motion rail if moving platform
+    if (plat.moveAxis) {
+      const bx = plat.baseX ?? plat.x;
+      const by = plat.baseY ?? plat.y;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      if (plat.moveAxis === 'x') {
+        ctx.moveTo(bx - plat.moveRange + plat.w / 2, by + plat.h / 2);
+        ctx.lineTo(bx + plat.moveRange + plat.w / 2, by + plat.h / 2);
+      } else {
+        ctx.moveTo(bx + plat.w / 2, by - plat.moveRange + plat.h / 2);
+        ctx.lineTo(bx + plat.w / 2, by + plat.moveRange + plat.h / 2);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.fillStyle = plat.moveAxis ? 'rgba(30, 58, 138, 0.92)' : theme.platFill;
     roundRect(ctx, plat.x, plat.y, plat.w, plat.h, 7, true, false);
-    ctx.strokeStyle = theme.platBorder;
+    ctx.strokeStyle = plat.moveAxis ? '#fde047' : theme.platBorder;
     ctx.lineWidth = 2.2;
     roundRect(ctx, plat.x, plat.y, plat.w, plat.h, 7, false, true);
+
+    if (plat.moveAxis) {
+      const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+      ctx.fillStyle = `rgba(253, 224, 71, ${0.4 + pulse * 0.4})`;
+      ctx.beginPath();
+      ctx.arc(plat.x + 10, plat.y + plat.h / 2, 2.5, 0, Math.PI * 2);
+      ctx.arc(plat.x + plat.w - 10, plat.y + plat.h / 2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
 
 function drawPuzzleInfrastructure(ctx, pz, time) {
   ctx.save();
-  // Wire from sign to bridge/barrier
   const target = pz.bridge || pz.barrier;
   if (target) {
-    ctx.strokeStyle = pz.solved ? 'rgba(52, 211, 153, 0.7)' : 'rgba(251, 191, 36, 0.38)';
+    ctx.strokeStyle = pz.solved ? 'rgba(52, 211, 153, 0.72)' : 'rgba(251, 191, 36, 0.38)';
     ctx.lineWidth = 2.5;
     ctx.setLineDash([6, 6]);
+    ctx.lineDashOffset = pz.solved ? -time * 24 : 0;
     ctx.beginPath();
     ctx.moveTo(pz.signX, pz.signY + 28);
     ctx.lineTo(target.x + target.w / 2, target.y);
@@ -620,6 +792,9 @@ function drawPuzzleInfrastructure(ctx, pz, time) {
       ctx.strokeStyle = '#34d399';
       ctx.lineWidth = 2.5;
       roundRect(ctx, b.x, b.y, b.w, b.h, 6, false, true);
+      if (b.label) {
+        drawMixedCanvasText(ctx, b.label, b.x + b.w / 2, b.y - 12, 11, '#6ee7b7', 'center', 12, '800');
+      }
     } else {
       ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
       ctx.lineWidth = 2;
@@ -627,7 +802,7 @@ function drawPuzzleInfrastructure(ctx, pz, time) {
       ctx.strokeRect(b.x, b.y, b.w, b.h);
       ctx.setLineDash([]);
       ctx.direction = 'rtl';
-      ctx.fillStyle = 'rgba(253, 230, 138, 0.8)';
+      ctx.fillStyle = 'rgba(253, 230, 138, 0.86)';
       ctx.font = '800 11px Cairo, Tahoma, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('جسر مقفل — حلّ اللغز للفتح', b.x + b.w / 2, b.y - 10);
@@ -648,12 +823,11 @@ function drawPuzzleInfrastructure(ctx, pz, time) {
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.3)';
     ctx.fillRect(bar.x, bar.y, bar.w, bar.h);
     ctx.strokeStyle = '#fb7185';
     ctx.lineWidth = 2.5;
     ctx.strokeRect(bar.x, bar.y, bar.w, bar.h);
-    // Laser bars
     for (let ly = bar.y + 18; ly < bar.y + bar.h; ly += 26) {
       ctx.beginPath();
       ctx.moveTo(bar.x + 2, ly);
@@ -666,41 +840,32 @@ function drawPuzzleInfrastructure(ctx, pz, time) {
 
 function drawPuzzleInteractive(ctx, pz, time) {
   ctx.save();
-  // Signboard (supports clean 2-line Arabic RTL + Math LTR display when formula present)
-  const parts = splitPuzzleSignPrompt(pz);
-  const arText = parts.ar ? (pz.solved ? `✓ ${parts.ar}` : `🧩 ${parts.ar}`) : '';
-  ctx.font = '800 11.5px Cairo, Tahoma, sans-serif';
-  const arW = arText ? ctx.measureText(arText).width : 0;
-  const mathW = parts.math ? measureMathTokens(ctx, parseMathTokens(parts.math), 14.5) : 0;
-  const sw = Math.max(296, Math.ceil(Math.max(arW, mathW)) + 40);
-  const sh = parts.math ? 62 : 44;
+  const arText = pz.signAr ? (pz.solved ? `✓ ${pz.signAr}` : `🧩 ${pz.signAr}`) : '';
+  const mathStr = pz.signMath || '';
+
+  const arW = arText ? measureMixedCanvasText(ctx, arText, 11.5, 13, '800').total : 0;
+  const mathW = mathStr ? measureMathTokens(ctx, parseMathTokens(mathStr), 14.5) : 0;
+  const sw = Math.max(304, Math.ceil(Math.max(arW, mathW)) + 44);
+  const sh = mathStr ? 64 : 44;
+
   ctx.fillStyle = pz.solved ? 'rgba(6, 78, 59, 0.92)' : 'rgba(15, 23, 42, 0.94)';
   roundRect(ctx, pz.signX - sw / 2, pz.signY - sh / 2, sw, sh, 10, true, false);
   ctx.strokeStyle = pz.solved ? '#34d399' : '#fbbf24';
   ctx.lineWidth = 2;
   roundRect(ctx, pz.signX - sw / 2, pz.signY - sh / 2, sw, sh, 10, false, true);
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  if (parts.math) {
-    ctx.direction = 'rtl';
-    ctx.fillStyle = pz.solved ? '#a7f3d0' : '#fde68a';
-    ctx.font = '800 11.5px Cairo, Tahoma, sans-serif';
-    ctx.fillText(arText, pz.signX, pz.signY - 15);
-
-    drawCanvasMath(ctx, parts.math, pz.signX, pz.signY + 13, 14.5, '#ffffff', 'center');
+  if (mathStr) {
+    if (arText) {
+      drawMixedCanvasText(ctx, arText, pz.signX, pz.signY - 15, 11.5, pz.solved ? '#a7f3d0' : '#fde68a', 'center', 13, '800');
+    }
+    drawCanvasMath(ctx, mathStr, pz.signX, pz.signY + 13, 14.5, '#ffffff', 'center');
   } else {
-    ctx.direction = 'rtl';
-    ctx.fillStyle = pz.solved ? '#a7f3d0' : '#fef3c7';
-    ctx.font = '900 12px Cairo, Tahoma, sans-serif';
-    ctx.fillText(arText, pz.signX, pz.signY);
+    drawMixedCanvasText(ctx, arText, pz.signX, pz.signY, 12, pz.solved ? '#a7f3d0' : '#fef3c7', 'center', 13.5, '900');
   }
 
-  // Options (pads or floating Mario blocks)
   for (const opt of pz.options) {
     if (pz.kind === 'pads') {
-      const pw = 86;
+      const pw = 90;
       const ph = opt.triedWrong ? 8 : 13;
       ctx.fillStyle = opt.solved ? '#10b981' : opt.triedWrong ? '#64748b' : '#f59e0b';
       roundRect(ctx, opt.x - pw / 2, opt.y - ph, pw, ph, 5, true, false);
@@ -708,15 +873,14 @@ function drawPuzzleInteractive(ctx, pz, time) {
       ctx.lineWidth = 1.5;
       roundRect(ctx, opt.x - pw / 2, opt.y - ph, pw, ph, 5, false, true);
 
-      // Pill label above pad
-      ctx.fillStyle = 'rgba(7, 17, 30, 0.9)';
-      roundRect(ctx, opt.x - 36, opt.y - 44, 72, 24, 7, true, false);
+      const pillW = Math.max(76, measureMathTokens(ctx, parseMathTokens(opt.label), 13) + 22);
+      ctx.fillStyle = 'rgba(7, 17, 30, 0.92)';
+      roundRect(ctx, opt.x - pillW / 2, opt.y - 45, pillW, 25, 7, true, false);
       ctx.strokeStyle = opt.solved ? '#34d399' : opt.triedWrong ? '#f43f5e' : '#fbbf24';
-      ctx.strokeRect(opt.x - 36, opt.y - 44, 72, 24);
+      roundRect(ctx, opt.x - pillW / 2, opt.y - 45, pillW, 25, 7, false, true);
       drawCanvasMath(ctx, opt.label, opt.x, opt.y - 32, 13, opt.triedWrong ? '#94a3b8' : '#ffffff', 'center');
     } else {
-      // Floating Mario Choice Blocks
-      const bw = 72;
+      const bw = 78;
       const bh = 38;
       const bob = opt.bumpOffset || 0;
       const bx = opt.x;
@@ -726,7 +890,6 @@ function drawPuzzleInteractive(ctx, pz, time) {
       ctx.strokeStyle = opt.solved ? '#6ee7b7' : opt.triedWrong ? '#64748b' : '#fde047';
       ctx.lineWidth = 2.2;
       roundRect(ctx, bx, by, bw, bh, 7, false, true);
-
       drawCanvasMath(ctx, opt.label, bx + bw / 2, by + bh / 2, 14, opt.triedWrong ? '#94a3b8' : '#ffffff', 'center');
     }
   }
@@ -767,7 +930,7 @@ function drawLadder(ctx, lad, hero) {
   ctx.restore();
 }
 
-function drawSpring(ctx, sp, time) {
+function drawSpring(ctx, sp) {
   ctx.save();
   const comp = sp.bounceTimer > 0 ? 6 : 0;
   ctx.fillStyle = '#94a3b8';
@@ -780,18 +943,67 @@ function drawSpring(ctx, sp, time) {
   ctx.restore();
 }
 
+function drawSkyRing(ctx, rg, time) {
+  ctx.save();
+  const ry = rg.y + Math.sin(time * 3.5 + rg.x * 0.02) * 5;
+  const rx = 20 + Math.sin(time * 4) * 2;
+  ctx.translate(rg.x, ry);
+
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.25)';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, 28, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, 28, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (rg.label) {
+    drawCanvasMath(ctx, rg.label, 0, -40, 11.5, '#fef08a', 'center');
+  }
+  ctx.restore();
+}
+
+function drawHeartPickup(ctx, ht, time) {
+  ctx.save();
+  const hy = ht.y + Math.sin(time * 4.2 + ht.x) * 4;
+  const s = 1 + Math.sin(time * 6) * 0.07;
+  ctx.translate(ht.x, hy);
+  ctx.scale(s, s);
+
+  ctx.fillStyle = 'rgba(251, 113, 133, 0.22)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 19, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#f43f5e';
+  ctx.strokeStyle = '#fecdd3';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(0, 10);
+  ctx.bezierCurveTo(-14, 0, -14, -12, -5, -12);
+  ctx.bezierCurveTo(-1, -12, 0, -7, 0, -6);
+  ctx.bezierCurveTo(0, -7, 1, -12, 5, -12);
+  ctx.bezierCurveTo(14, -12, 14, 0, 0, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawWingPickup(ctx, wg, time) {
   ctx.save();
   const wy = wg.y + Math.sin(time * 4) * 5;
   ctx.translate(wg.x, wy);
 
-  // Halo
-  ctx.fillStyle = 'rgba(251, 191, 36, 0.2)';
+  ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
   ctx.beginPath();
-  ctx.arc(0, 0, 22, 0, Math.PI * 2);
+  ctx.arc(0, 0, 23, 0, Math.PI * 2);
   ctx.fill();
 
-  // Golden Wing Shape
   const flap = Math.sin(time * 7) * 0.22;
   ctx.fillStyle = '#fde047';
   ctx.strokeStyle = '#f59e0b';
@@ -847,14 +1059,18 @@ function drawQuestionBlock(ctx, qb, time) {
   const bx = qb.x;
   const by = qb.y + bob;
 
+  if (!qb.opened) {
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+    roundRect(ctx, bx - 4, by - 4, bw + 8, bh + 8, 10, true, false);
+  }
+
   ctx.fillStyle = qb.opened ? '#78350f' : '#f59e0b';
   roundRect(ctx, bx, by, bw, bh, 7, true, false);
   ctx.strokeStyle = qb.opened ? '#d97706' : '#fef08a';
   ctx.lineWidth = 2.5;
   roundRect(ctx, bx, by, bw, bh, 7, false, true);
 
-  // Corner bolts
-  ctx.fillStyle = qb.opened ? '#b45309' : '#b45309';
+  ctx.fillStyle = '#b45309';
   for (const rx of [bx + 6, bx + bw - 6]) {
     for (const ry of [by + 6, by + bh - 6]) {
       ctx.beginPath();
@@ -901,20 +1117,17 @@ function drawCastleAndFlag(ctx, state, time) {
   const flag = state.flagpole;
   ctx.save();
 
-  // Castle structure around door
   ctx.fillStyle = '#1e293b';
   ctx.fillRect(door.x - 42, door.y - 108, 84, 108);
   ctx.strokeStyle = '#64748b';
   ctx.lineWidth = 2;
   ctx.strokeRect(door.x - 42, door.y - 108, 84, 108);
 
-  // Battlements
   for (let i = 0; i < 4; i++) {
     ctx.fillStyle = '#334155';
     ctx.fillRect(door.x - 42 + i * 22, door.y - 122, 16, 14);
   }
 
-  // Arch Door
   ctx.fillStyle = state.gateSolved ? '#10b981' : '#7c3aed';
   ctx.beginPath();
   ctx.arc(door.x, door.y - 38, 22, Math.PI, 0);
@@ -936,7 +1149,6 @@ function drawCastleAndFlag(ctx, state, time) {
     door.y - 134
   );
 
-  // Towering Flagpole
   ctx.strokeStyle = '#e2e8f0';
   ctx.lineWidth = 5;
   ctx.beginPath();
@@ -944,13 +1156,11 @@ function drawCastleAndFlag(ctx, state, time) {
   ctx.lineTo(flag.x, flag.y - 175);
   ctx.stroke();
 
-  // Golden Finial Orb
   ctx.fillStyle = '#fbbf24';
   ctx.beginPath();
   ctx.arc(flag.x, flag.y - 180, 9, 0, Math.PI * 2);
   ctx.fill();
 
-  // Goal Flag
   const fy = flag.y - 168;
   const wave = Math.sin(time * 5) * 4;
   ctx.fillStyle = state.gateSolved ? '#10b981' : '#94a3b8';
@@ -974,7 +1184,6 @@ function drawCritter(ctx, cr, time) {
   ctx.translate(cr.x, cr.y);
 
   if (!cr.alive) {
-    // Squished flat!
     ctx.fillStyle = '#e11d48';
     roundRect(ctx, -18, 8, 36, 10, 4, true, false);
     ctx.restore();
@@ -984,7 +1193,6 @@ function drawCritter(ctx, cr, time) {
   const hop = Math.abs(Math.sin(time * 6 + cr.x * 0.04)) * 3;
   ctx.translate(0, -hop);
 
-  // Mushroom/Slime cap body
   ctx.fillStyle = '#be123c';
   ctx.beginPath();
   ctx.arc(0, 0, 17, Math.PI, 0);
@@ -996,13 +1204,11 @@ function drawCritter(ctx, cr, time) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Little feet
   const step = Math.sin(time * 12) * 3;
   ctx.fillStyle = '#1e293b';
   ctx.fillRect(-12 + step, 12, 8, 6);
   ctx.fillRect(4 - step, 12, 8, 6);
 
-  // Expressive eyes
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(-6, -2, 3.8, 0, Math.PI * 2);
@@ -1014,7 +1220,6 @@ function drawCritter(ctx, cr, time) {
   ctx.arc(6.5, -2, 1.8, 0, Math.PI * 2);
   ctx.fill();
 
-  // Angry cute brows
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 1.8;
   ctx.beginPath();
@@ -1022,17 +1227,21 @@ function drawCritter(ctx, cr, time) {
   ctx.moveTo(10, -7); ctx.lineTo(2, -4);
   ctx.stroke();
 
-  // Math label floating above critter
-  if (/[\u0600-\u06FF]/.test(cr.label || '')) {
-    ctx.direction = 'rtl';
-    ctx.fillStyle = '#fecdd3';
-    ctx.font = '800 10.5px Cairo, Tahoma, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(cr.label, 0, -23);
+  if (cr.label && (cr.label.includes('$') || /[\u0600-\u06FF]/.test(cr.label))) {
+    drawMixedCanvasText(ctx, cr.label, 0, -24, 10.5, '#fecdd3', 'center', 11.5, '800');
   } else {
     drawCanvasMath(ctx, cr.label || 'err', 0, -24, 11.5, '#fecdd3', 'center');
   }
 
+  ctx.restore();
+}
+
+function drawHeroAfterimage(ctx, gh) {
+  ctx.save();
+  ctx.globalAlpha = gh.alpha * 0.48;
+  ctx.translate(gh.x, gh.y);
+  ctx.fillStyle = gh.color || '#38bdf8';
+  roundRect(ctx, -10, -14, 20, 30, 7, true, false);
   ctx.restore();
 }
 
@@ -1041,9 +1250,20 @@ function drawMarioHero(ctx, h, time) {
 
   ctx.save();
   ctx.translate(h.x, h.y);
+  ctx.scale(h.scaleX || 1, h.scaleY || 1);
   const dir = h.facing || 1;
 
-  // Golden e^x Wings on back when active!
+  // Dynamic emerald/gold math scarf trailing behind hero
+  const scarfWave = Math.sin(time * 12) * 3 + Math.min(8, Math.abs(h.vx) * 0.025);
+  ctx.strokeStyle = h.dashTimer > 0 ? '#38bdf8' : '#10b981';
+  ctx.lineWidth = 4.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-dir * 4, -4);
+  ctx.quadraticCurveTo(-dir * 14, -2 - scarfWave * 0.4, -dir * (16 + scarfWave * 0.6), 3 + Math.sin(time * 16) * 2.5);
+  ctx.stroke();
+
+  // Golden e^x Wings on back when active
   if (h.hasWings) {
     const flap = h.flying ? Math.sin(time * 24) * 0.45 : Math.sin(time * 4) * 0.12;
     ctx.save();
@@ -1084,7 +1304,7 @@ function drawMarioHero(ctx, h, time) {
   ctx.fillRect(-9 + stride * 0.6, 15, 8, 4);
   ctx.fillRect(1 - stride * 0.6, 15, 8, 4);
 
-  // Overalls / Torso (Classic Mario-inspired cyan/blue & emerald!)
+  // Overalls / Torso
   ctx.fillStyle = '#2563eb';
   roundRect(ctx, -10, -5, 20, 14, 5, true, false);
   ctx.fillStyle = '#fbbf24';
@@ -1099,11 +1319,16 @@ function drawMarioHero(ctx, h, time) {
   ctx.arc(0, -11, 9.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Eyes looking in facing direction
+  // Eyes looking in facing direction (periodic cute blink)
+  const blink = (time % 3.6) > 3.48;
   ctx.fillStyle = '#0f172a';
-  ctx.beginPath();
-  ctx.arc(dir * 3.5, -11, 2, 0, Math.PI * 2);
-  ctx.fill();
+  if (blink) {
+    ctx.fillRect(dir * 3.5 - 2, -11.5, 4, 1.5);
+  } else {
+    ctx.beginPath();
+    ctx.arc(dir * 3.5, -11, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Iconic Cap
   ctx.fillStyle = '#ef4444';
@@ -1111,7 +1336,6 @@ function drawMarioHero(ctx, h, time) {
   ctx.arc(0, -14, 10, Math.PI, 0);
   ctx.closePath();
   ctx.fill();
-  // Cap brim
   ctx.fillRect(dir > 0 ? 0 : -13, -15, 13, 3.5);
 
   // Cap Badge (∫)
@@ -1126,6 +1350,52 @@ function drawMarioHero(ctx, h, time) {
   ctx.textBaseline = 'middle';
   ctx.fillText('∫', dir * 2, -18);
 
+  ctx.restore();
+}
+
+function drawProgressRail(ctx, viewW, viewH, state) {
+  const railW = Math.min(260, viewW * 0.28);
+  const railX = (viewW - railW) / 2;
+  const railY = viewH - 52;
+  const maxW = Math.max(1, state.world.width);
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(7, 17, 30, 0.72)';
+  roundRect(ctx, railX - 10, railY - 7, railW + 20, 14, 7, true, false);
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+  ctx.lineWidth = 1;
+  roundRect(ctx, railX - 10, railY - 7, railW + 20, 14, 7, false, true);
+
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(railX, railY);
+  ctx.lineTo(railX + railW, railY);
+  ctx.stroke();
+
+  // ? blocks markers
+  for (const qb of state.questionBlocks) {
+    const mx = railX + (qb.x / maxW) * railW;
+    ctx.fillStyle = qb.opened ? '#34d399' : '#fbbf24';
+    ctx.fillRect(mx - 2, railY - 3, 4, 6);
+  }
+
+  // Flag marker
+  const fx = railX + (state.flagpole.x / maxW) * railW;
+  ctx.fillStyle = state.gateSolved ? '#10b981' : '#c084fc';
+  ctx.beginPath();
+  ctx.arc(fx, railY, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hero position marker
+  const hx = railX + Math.max(0, Math.min(1, state.hero.x / maxW)) * railW;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(hx, railY, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = state.world.theme.accent;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
   ctx.restore();
 }
 

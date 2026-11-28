@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>مغامرة ln و e والتكامل — 2BAC علوم فيزيائية | Math Arcade</title>
-  <meta name="description" content="لعبة منصات تعليمية بسيطة بأسلوب Super Mario (جري، تسلق، طيران، ألغاز) لتعلم الدالة اللوغاريتمية ln والدالة الأسية eˣ والتكامل من الصفر لتلاميذ الثانية باك علوم فيزيائية." />
+  <meta name="description" content="لعبة منصات تعليمية ممتعة بأسلوب Super Mario (جري، تسلق، اندفاع Dash، طيران، حلقات السماء، وألغاز تفاعلية) لتعلم الدالة اللوغاريتمية ln والدالة الأسية eˣ والتكامل من الصفر لتلاميذ الثانية باك علوم فيزيائية." />
   <link rel="stylesheet" href="../../shared/vendor/katex/katex.min.css" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -22,7 +22,7 @@
 
       <div class="stat-chip" title="العملات الرياضية">
         <span class="chip-ico">🪙</span>
-        <span id="hudCoins" class="math-ltr">0 / 12</span>
+        <span id="hudCoins" class="math-ltr">0 / 14</span>
       </div>
 
       <div class="stat-chip" title="الألغاز المحلولة">
@@ -33,6 +33,22 @@
       <div class="stat-chip" title="بطاقات الدروس المكتشفة">
         <span class="chip-ico">❓</span>
         <span id="hudLessons" class="math-ltr">0 / 3</span>
+      </div>
+
+      <div class="stat-chip score-chip" title="النقاط والزمن">
+        <span>★</span>
+        <span id="hudScore" class="math-ltr">0</span>
+        <span class="sep-dot">•</span>
+        <span id="hudTimer" class="math-ltr">0:00</span>
+      </div>
+
+      <div class="stat-chip combo-chip hidden" id="hudComboChip" title="سلسلة التتابع">
+        <span id="hudComboText" class="math-ltr">×2 🔥</span>
+      </div>
+
+      <div class="stat-chip dash-chip ready" id="hudDashChip" title="الاندفاع السريع [Shift / C / ◯]">
+        <span>⚡</span>
+        <span id="hudDashLabel">جاهز</span>
       </div>
 
       <div class="wing-meter hidden" id="hudWingWrap" title="طاقة أجنحة الطيران eˣ">
@@ -52,8 +68,8 @@
         <span>◀ Hub</span>
       </a>
 
-      <button type="button" class="arcade-btn tool-btn notebook-btn" id="btnOpenNotebook" title="دفتر الدروس من الصفر [H / △]">
-        <span>📖 الدروس من الصفر</span>
+      <button type="button" class="arcade-btn tool-btn notebook-btn" id="btnOpenNotebook" title="دفتر الدروس والمختبر الحي [H / △]">
+        <span>📖 الدروس</span>
       </button>
 
       <button type="button" class="arcade-btn tool-btn" id="btnLevelMenu" title="اختيار المستوى">
@@ -65,7 +81,8 @@
         <span id="gpStatusLabel">كيبورد</span>
       </div>
 
-      <button type="button" class="arcade-btn icon-btn" id="btnToggleAudio" aria-label="تبديل الصوت" title="الصوت [M]">🔊</button>
+      <button type="button" class="arcade-btn icon-btn" id="btnToggleMusic" aria-label="تبديل الموسيقى" title="الموسيقى [B]">🎵</button>
+      <button type="button" class="arcade-btn icon-btn" id="btnToggleAudio" aria-label="تبديل الصوت" title="كتم الصوت [M]">🔊</button>
       <button type="button" class="arcade-btn icon-btn" id="btnTogglePause" aria-label="إيقاف مؤقت" title="إيقاف مؤقت [Esc / P]">⏸</button>
     </div>
   </header>
@@ -73,19 +90,20 @@
   <!-- NON-BLOCKING EDUCATIONAL TOAST BANNER -->
   <div class="world-toast" id="worldToast" aria-live="polite"></div>
 
-  <!-- CONTEXT PROMPT (when near ladder / gate / puzzle) -->
+  <!-- CONTEXT PROMPT (when near gate / ? block) -->
   <div class="context-pill hidden" id="contextPill"></div>
 
   <!-- DESKTOP COMPACT LEGEND -->
   <div class="desktop-legend glass-panel" id="desktopLegend">
     <span><kbd>◀ ▶</kbd> / <kbd>A D</kbd> حركة</span>
-    <span><kbd>▲ ▼</kbd> / <kbd>W S</kbd> تسلق سلم</span>
+    <span><kbd>▲ ▼</kbd> / <kbd>W S</kbd> تسلق</span>
     <span><kbd>Space</kbd> / <kbd>✕</kbd> قفز وطيران</span>
-    <span><kbd>E</kbd> / <kbd>▢</kbd> فتح بوابة / قراءة</span>
-    <span><kbd>H</kbd> / <kbd>△</kbd> دفتر الدروس</span>
+    <span><kbd>Shift</kbd> / <kbd>◯</kbd> اندفاع</span>
+    <span><kbd>E</kbd> / <kbd>▢</kbd> بوابة / درس</span>
+    <span><kbd>H</kbd> / <kbd>△</kbd> الدروس والمختبر</span>
   </div>
 
-  <!-- TOUCH / ON-SCREEN MARIO CONTROLS (Mobile & Tablet + Clickable Quick Controls) -->
+  <!-- TOUCH / ON-SCREEN MARIO CONTROLS -->
   <div class="touch-controls" id="touchControls">
     <div class="touch-dpad">
       <button type="button" class="pad-btn pad-up" id="btnTouchUp" aria-label="أعلى / تسلق">▲</button>
@@ -97,6 +115,10 @@
     </div>
 
     <div class="touch-actions">
+      <button type="button" class="act-btn act-dash" id="btnTouchDash" title="اندفاع سريع [Shift / ◯]">
+        <span class="ps-dot circle">◯</span>
+        <small>اندفاع</small>
+      </button>
       <button type="button" class="act-btn act-interact" id="btnTouchInteract" title="تفاعل / فتح البوابة [E / ▢]">
         <span class="ps-dot sq">▢</span>
         <small>تفاعل</small>
@@ -114,21 +136,19 @@
   <section class="modal-backdrop" id="startModal" role="dialog" aria-modal="true" aria-labelledby="startTitle">
     <div class="modal-card start-card glass-panel">
       <div class="start-hero">
-        <div class="hero-badge">🎓 الثانية باكالوريا علوم فيزيائية • من البداية</div>
+        <div class="hero-badge">🎓 الثانية باكالوريا علوم فيزيائية • الإصدار المطوّر v2.0</div>
         <h1 class="modal-title" id="startTitle" data-katex-mixed>مغامرة <span>$\ln$</span> و <span>$e^x$</span> و <span>التكامل $\int$</span></h1>
         <p class="modal-lead" data-katex-mixed>
-          تعلّم هذه المفاهيم لأول مرة بطريقة بسيطة وممتعة مثل <strong>Super Mario</strong>! اجرِ، اقفز على المكعبات <span class="q-inline">?</span> لتكتشف القواعد من الصفر، تسلّق السلالم، طِر بأجنحة $e^x$، وحلّ الألغاز لتصل إلى راية النهاية!
+          تعلّم هذه المفاهيم من الصفر بأسلوب <strong>Super Mario</strong>! اجرِ، اندفع بـ <strong>Dash</strong>، اقفز على مكعبات <span class="q-inline">?</span>، تسلّق السلالم والمنصات المتحركة، حلّق بأجنحة $e^x$ عبر الحلقات الذهبية، وافتح ألغاز القلعة التفاعلية!
         </p>
       </div>
 
-      <div class="world-grid" id="worldGrid">
-        <!-- Populated dynamically by game.js -->
-      </div>
+      <div class="world-grid" id="worldGrid"></div>
 
       <div class="quick-how-row">
-        <div class="how-chip">❓ اضرب مكعبات <strong>?</strong> من الأسفل لتفهم الدرس خطوة بخطوة</div>
-        <div class="how-chip" data-katex-mixed>🪜 اصعد السلالم بـ <strong>▲ ▼</strong> واحمل <strong>🪽 أجنحة $e^x$</strong> للطيران</div>
-        <div class="how-chip">🧩 اختر المكعب الصحيح لفتح الجسور والأبواب دون خوف من الخطأ</div>
+        <div class="how-chip">❓ اضرب مكعبات <strong>?</strong> من الأسفل لتكتشف القواعد خطوة بخطوة</div>
+        <div class="how-chip" data-katex-mixed>⚡ استعمل الاندفاع <strong>Shift / ◯</strong> والطيران بأجنحة $e^x$ عبر الحلقات</div>
+        <div class="how-chip">🧪 اختبر المنحنيات والمساحات تفاعلياً في المختبر وبوابة القلعة</div>
       </div>
 
       <div class="start-footer-actions">
@@ -138,7 +158,7 @@
         </button>
 
         <button type="button" class="arcade-btn btn-secondary" id="btnOpenNotebookFromStart">
-          <span>📖 تصفح دفتر الدروس من الصفر</span>
+          <span>📖 دفتر الدروس والمختبر الحي</span>
         </button>
 
         <a href="../../index.html?from=game" class="arcade-btn btn-ghost">
@@ -188,17 +208,17 @@
     <div class="modal-card gate-card glass-panel">
       <div class="lesson-top-row">
         <span class="lesson-pill puzzle-pill" id="gateWorldBadge">🏰 لغز بوابة القلعة</span>
-        <span class="lesson-step" id="gateStepBadge">التحدي 1 / 2</span>
+        <span class="lesson-step" id="gateStepBadge">التحدي 1 / 3</span>
       </div>
 
       <h2 class="modal-title small-title" id="gatePuzzleTitle">افتح البوابة للوصول إلى الراية!</h2>
 
       <div class="gate-visual-box">
-        <canvas id="gateCanvas" width="460" height="140"></canvas>
+        <canvas id="gateCanvas" width="460" height="145"></canvas>
         <div class="gate-slider-row hidden" id="gateSliderRow">
-          <label for="gateSlider" id="gateSliderLabel">حرّك المستطيلات لترى المساحة:</label>
-          <input type="range" id="gateSlider" min="1" max="12" value="4" />
-          <span class="math-ltr" id="gateSliderVal" data-katex="n = 4"></span>
+          <label for="gateSlider" id="gateSliderLabel">حرّك الشريط للاستكشاف:</label>
+          <input type="range" id="gateSlider" min="1" max="24" value="6" />
+          <span class="math-ltr" id="gateSliderVal" data-katex="n = 6"></span>
         </div>
       </div>
 
@@ -238,12 +258,12 @@
   </section>
 
   <!-- =======================================================================
-       4. STUDY NOTEBOOK MODAL (دفتر الدروس من الصفر)
+       4. STUDY NOTEBOOK & INTERACTIVE LAB MODAL
        ======================================================================= -->
   <section class="modal-backdrop hidden" id="notebookModal" role="dialog" aria-modal="true" aria-labelledby="notebookTitle">
     <div class="modal-card notebook-card glass-panel">
       <div class="notebook-header">
-        <h2 class="modal-title small-title" id="notebookTitle">📖 دفتر الدروس من الصفر — <span>2BAC علوم فيزيائية</span></h2>
+        <h2 class="modal-title small-title" id="notebookTitle">📖 دفتر الدروس والمختبر الحي — <span>2BAC علوم فيزيائية</span></h2>
         <button type="button" class="arcade-btn icon-btn" id="btnCloseNotebook" aria-label="إغلاق">✕</button>
       </div>
 
@@ -252,10 +272,22 @@
         <button type="button" class="arcade-btn nb-tab" data-tab="exp" data-katex-mixed>$2$. الدالة الأسية $e^x$</button>
         <button type="button" class="arcade-btn nb-tab" data-tab="integral" data-katex-mixed>$3$. التكامل $\int$</button>
         <button type="button" class="arcade-btn nb-tab" data-tab="cheatsheet" data-katex-mixed>$4$. ملخص القواعد</button>
+        <button type="button" class="arcade-btn nb-tab lab-tab" data-tab="lab">🧪 المختبر التفاعلي</button>
       </div>
 
-      <div class="notebook-content" id="notebookContent">
-        <!-- Rendered with KaTeX by game.js -->
+      <div class="notebook-content" id="notebookContent"></div>
+
+      <div class="notebook-lab hidden" id="notebookLabPane">
+        <div class="lab-preset-row" id="labPresetRow"></div>
+        <div class="lab-canvas-wrap">
+          <canvas id="labCanvas" width="540" height="230"></canvas>
+          <div class="gate-slider-row" id="labSliderRow">
+            <label for="labSlider">حرّك المتغير <span class="math-ltr">[ [ / ] ]</span>:</label>
+            <input type="range" id="labSlider" min="2" max="40" value="27" />
+            <span class="math-ltr" id="labSliderVal">x = 2.7</span>
+          </div>
+          <div class="canvas-caption" id="labCaption"></div>
+        </div>
       </div>
 
       <div class="modal-footer-end">
@@ -272,11 +304,12 @@
   <section class="modal-backdrop hidden" id="pauseModal" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
     <div class="modal-card pause-card glass-panel">
       <h2 class="modal-title small-title" id="pauseTitle">إيقاف مؤقت ⏸</h2>
-      <p class="modal-lead">خذ وقتك! يمكنك مراجعة الدروس أو تبديل المستوى في أي لحظة.</p>
+      <p class="modal-lead">خذ وقتك! يمكنك مراجعة الدروس، تجربة المختبر الحي، أو تبديل المستوى في أي لحظة.</p>
 
       <div class="pause-stack">
         <button type="button" class="arcade-btn btn-primary pause-item" id="btnPauseResume">✕ استئناف اللعب [Esc]</button>
-        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseNotebook">📖 فتح دفتر الدروس من الصفر</button>
+        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseNotebook">📖 فتح دفتر الدروس والمختبر</button>
+        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseMusic">🎵 الموسيقى: مفعّلة</button>
         <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseLevels">🗺️ اختيار مستوى آخر (1–4)</button>
         <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseRestart">🔄 إعادة هذا المستوى</button>
         <a href="../../index.html?from=game" class="arcade-btn btn-ghost pause-item">◀ العودة إلى Math Arcade Hub</a>
@@ -296,27 +329,33 @@
       <div class="victory-stats">
         <div class="v-stat">
           <small>العملات</small>
-          <strong id="vCoins" class="math-ltr">12 / 12</strong>
+          <strong id="vCoins" class="math-ltr">14 / 14</strong>
         </div>
         <div class="v-stat">
-          <small>الدروس المكتشفة</small>
+          <small>الدروس</small>
           <strong id="vLessons" class="math-ltr">3 / 3</strong>
         </div>
         <div class="v-stat">
-          <small>الألغاز المحلولة</small>
+          <small>الألغاز</small>
           <strong id="vPuzzles" class="math-ltr">2 / 2</strong>
+        </div>
+        <div class="v-stat">
+          <small>النقاط & الزمن</small>
+          <strong id="vScoreTime" class="math-ltr">1500 • 0:45</strong>
         </div>
       </div>
 
+      <div class="victory-star-tip hidden" id="victoryStarTip"></div>
       <div class="takeaways-box" id="victoryTakeaways"></div>
 
       <div class="start-footer-actions">
-        <button type="button" class="arcade-btn btn-primary" id="btnNextLevel">
+        <button type="button" class="arcade-btn btn-primary victory-item" id="btnNextLevel">
           <span>✕</span>
           <span id="btnNextLevelLabel">الانتقال للمستوى التالي ▶</span>
         </button>
-        <button type="button" class="arcade-btn btn-secondary" id="btnVictoryLevels">🗺️ المراحل</button>
-        <a href="../../index.html?from=game" class="arcade-btn btn-ghost">◀ القائمة الرئيسية</a>
+        <button type="button" class="arcade-btn btn-secondary victory-item" id="btnVictoryReplay">🔄 إعادة للتحسين</button>
+        <button type="button" class="arcade-btn btn-secondary victory-item" id="btnVictoryLevels">🗺️ المراحل</button>
+        <a href="../../index.html?from=game" class="arcade-btn btn-ghost victory-item">◀ القائمة الرئيسية</a>
       </div>
     </div>
   </section>

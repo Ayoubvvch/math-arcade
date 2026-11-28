@@ -1,6 +1,6 @@
 /**
  * دروس ومفاهيم الدالة اللوغاريتمية ln والدالة الأسية eˣ والتكامل من الصفر
- * موجهة لتلاميذ الثانية باكالوريا علوم فيزيائية (المغرب)
+ * موجهة لتلاميذ الثانية باكالوريا علوم فيزيائية (المغرب) — معيار الصفر تسامح
  */
 
 window.QUEST_LESSONS = {
@@ -13,6 +13,7 @@ window.QUEST_LESSONS = {
     formula: '$$D_{\\ln} = ]0, +\\infty[ \\quad\\bullet\\quad \\ln(1) = 0 \\\\[4pt] (\\ln x)\' = \\frac{1}{x}$$',
     example: 'أمثلة سريعة: $\\ln(5)$ موجودة لأن $5 > 0$. أما $\\ln(0)$ أو $\\ln(-2)$ فغير موجودة أبداً (ممنوعة)!',
     visualType: 'ln_curve',
+    defaultSlider: 18,
     caption: 'منحنى $\\ln(x)$: يعيش فقط في الجهة اليمنى ($x > 0$) ويمر من النقطة $(1, 0)$'
   },
 
@@ -24,6 +25,7 @@ window.QUEST_LESSONS = {
     formula: '$$e \\approx 2.718 \\implies \\ln(e) = 1 \\\\[4pt] 0 < x < 1 \\iff \\ln(x) < 0$$',
     example: 'مثال: $\\ln(0.5) < 0$ لأن $0.5 < 1$، بينما $\\ln(3) > 1$ لأن $3 > e \\approx 2.718$.',
     visualType: 'ln_curve',
+    defaultSlider: 27,
     caption: 'تأمل النقطة $(e, 1)$ وإشارة المنحنى حول العدد $1$'
   },
 
@@ -69,6 +71,7 @@ window.QUEST_LESSONS = {
     formula: '$$(e^x)\' = e^x \\qquad (e^{u})\' = u\' e^{u} \\\\[4pt] \\lim_{x\\to -\\infty} e^x = 0 \\quad\\bullet\\quad \\lim_{x\\to +\\infty} \\frac{e^x}{x} = +\\infty$$',
     example: 'مثال: مشتقة $e^{3x}$ هي $3e^{3x}$. ونهاية $\\lim_{x\\to 0}\\frac{e^x - 1}{x} = 1$.',
     visualType: 'exp_tangent',
+    defaultSlider: 18,
     caption: 'في كل نقطة، ميل المماس لمنحنى $e^x$ يساوي ارتفاع النقطة نفسها!'
   },
 
@@ -78,9 +81,10 @@ window.QUEST_LESSONS = {
     stepLabel: 'الدرس 3 • خطوة 1 / 3',
     title: 'ما هو التكامل $\\int$؟ (مجرد حساب مساحة!)',
     body: 'لا تخف من الرمز $\\int$! هو في الأصل حرف S ممدود من كلمة **Sum (مجموع)**.\nعندما تكون الدالة $f(x) \\ge 0$ موجبة على مجال $[a, b]$، فإن التكامل $\\int_a^b f(x)\\,dx$ يعني ببساطة: **ما هي مساحة الحيز الملوّن تحت المنحنى $(C_f)$ بين $x = a$ و $x = b$؟**\nيمكن تقريب هذه المساحة بتقسيمها إلى مستطيلات صغيرة وجمع مساحاتها!',
-    formula: '$$f(x) \\ge 0 \\;\\text{on}\\; [a, b] \\\\[4pt] \\int_a^b f(x)\\,dx = \\mathcal{A}\\text{ (المساحة)}$$',
+    formula: '$$f(x) \\ge 0 \\;\\text{على}\\; [a, b] \\\\[4pt] \\int_a^b f(x)\\,dx = \\mathcal{A}\\text{ (المساحة)}$$',
     example: 'مثال سهل جداً: تحت المستقيم الأفقي $f(x) = 2$ بين $x = 1$ و $x = 4$ يوجد مستطيل عرضه $4-1=3$ وارتفاعه $2$، إذن $\\int_1^4 2\\,dx = 3 \\times 2 = 6$!',
     visualType: 'int_riemann',
+    defaultSlider: 6,
     caption: 'تجميع المستطيلات يقربنا من المساحة الدقيقة تحت المنحنى'
   },
 
@@ -92,6 +96,7 @@ window.QUEST_LESSONS = {
     formula: '$$\\int_a^b f(x)\\,dx = F(b) - F(a) \\\\[4pt] \\int_1^e \\frac{1}{x}\\,dx = [\\ln x]_1^e = 1 - 0 = 1$$',
     example: 'مثال: $\\int_0^1 e^x\\,dx = [e^x]_0^1 = e^1 - e^0 = e - 1$.',
     visualType: 'int_ln_area',
+    defaultSlider: 8,
     caption: 'المساحة تحت منحنى $\\frac{1}{x}$ بين $1$ و $e$ تساوي $1$ بالضبط!'
   },
 
@@ -137,6 +142,7 @@ window.QUEST_LESSONS = {
     formula: '$$\\mathcal{A} = \\int_a^b \\big(f(x) - g(x)\\big)\\,dx \\qquad (f \\ge g)$$',
     example: 'بما أن $e^x > x$ على $[0, 1]$، فالمساحة بينهما هي $\\int_0^1 (e^x - x)\\,dx = [e^x - \\frac{x^2}{2}]_0^1 = e - \\frac{3}{2}$.',
     visualType: 'mix_area_between',
+    defaultSlider: 10,
     caption: 'المساحة بين منحنى $e^x$ والمستقيم $y = x$ على المجال $[0, 1]$'
   }
 };
@@ -209,18 +215,50 @@ window.QUEST_NOTEBOOK = {
       formula: '$$\\ln(x) \\xrightarrow{\\text{اشتقاق}} \\frac{1}{x} \\xrightarrow{\\text{أصلية}} \\ln|x| \\qquad\\qquad e^{ax} \\xrightarrow{\\text{اشتقاق}} a e^{ax} \\xrightarrow{\\text{أصلية}} \\frac{1}{a}e^{ax}$$'
     },
     {
-      title: '📌 3 أخطاء شائعة احذر منها!',
+      title: '📌 3 أخطاء شائعة احذر منها في الوطني!',
       body: '❌ الخطأ 1: $\\ln(a + b) = \\ln a + \\ln b$ — خطأ! الصح هو $\\ln(a \\times b) = \\ln a + \\ln b$.\n❌ الخطأ 2: $e^0 = 0$ — خطأ! الصح $e^0 = 1$ و $e^x > 0$ دائماً.\n❌ الخطأ 3: نسيان طرح $F(a)$ في $\\int_0^1 e^x dx$ وكتابة $e$ بدل $e - 1$ لأن $e^0 = 1$ وليس $0$!',
       formula: '$$\\int_0^1 e^x\\,dx = e^1 - e^0 = e - 1 \\neq e$$'
     }
   ]
 };
 
-// ======================= CASTLE GATE INTERACTIVE PUZZLES =======================
+// ======================= INTERACTIVE NOTEBOOK SANDBOX PRESETS =======================
+window.NOTEBOOK_LAB_PRESETS = [
+  {
+    id: 'ln_curve',
+    label: '$y = \\ln(x)$',
+    caption: 'حرّك $x$ لتلاحظ إشارة $\\ln(x)$ حول $x=1$ والعدد $e\\approx 2.72$',
+    min: 2, max: 40, val: 27,
+    formatSlider: (v) => `x = ${(v / 10).toFixed(1)}`
+  },
+  {
+    id: 'exp_tangent',
+    label: '$y = e^x$ والمماس',
+    caption: 'حرّك $x$ لتكتشف أن ميل المماس $m = e^x$ يساوي ارتفاع النقطة!',
+    min: 0, max: 26, val: 12,
+    formatSlider: (v) => `x = ${((v - 12) / 10).toFixed(1)}`
+  },
+  {
+    id: 'int_ln_area',
+    label: '$\\int_1^e \\frac{1}{x}\\,dx$',
+    caption: 'زِد عدد مستطيلات ريمان $n$ لترى المجموع يقترب من $1.000$!',
+    min: 1, max: 24, val: 6,
+    formatSlider: (v) => `n = ${v}`
+  },
+  {
+    id: 'mix_area_between',
+    label: '$\\int_0^t (e^x - x)\\,dx$',
+    caption: 'اسحب الحد العلوي $t$ لتراقب المساحة بين $e^x$ و $y=x$!',
+    min: 1, max: 10, val: 10,
+    formatSlider: (v) => `t = ${(v / 10).toFixed(1)}`
+  }
+];
+
+// ======================= CASTLE GATE INTERACTIVE PUZZLES (3 STEPS/WORLD) =======================
 window.GATE_PUZZLES = {
   1: [
     {
-      prompt: 'تأمل منحنى $y = \\ln(x)$ في الرسم أعلاه. عند أي قيمة لـ $x$ يقطع المنحنى محور الأفاصيل (أي $\\ln(x) = 0$) وعند أي قيمة يبلغ الارتفاع $1$؟',
+      prompt: 'حرّك النقطة $x$ على منحنى $y = \\ln(x)$ أعلاه: عند أي قيمة لـ $x$ ينعدم $\\ln(x)$ وعند أي قيمة يبلغ $1$؟',
       options: [
         'ينعدم عند $x = 0$ ويبلغ $1$ عند $x = 1$',
         'ينعدم عند $x = 1$ ويبلغ $1$ عند $x = e \\approx 2.72$',
@@ -229,16 +267,30 @@ window.GATE_PUZZLES = {
       ],
       correctIndex: 1,
       visualType: 'ln_curve',
+      slider: { label: 'استكشف قيمة $x$ على المنحنى:', min: 2, max: 40, val: 10, format: v => `x = ${(v / 10).toFixed(1)}` },
       hint: 'تذكّر: $\\ln(x)$ لا تقبل $x = 0$ أصلاً! المنحنى يمر دوماً من النقطتين $(1, 0)$ و $(e, 1)$.',
       successMsg: 'ممتاز! $\\ln(1) = 0$ و $\\ln(e) = 1$ هما نقطتا الأساس لرسم منحنى اللوغاريتم!'
     },
     {
-      prompt: 'باستعمال خصائص اللوغاريتم البسيطة، ما قيمة التعبير: $$\\ln(e^2) + \\ln(1)$$ لكي تنفتح بوابة القلعة؟',
+      prompt: 'باستعمال خصائص اللوغاريتم، ما قيمة التعبير: $$\\ln(e^2) + \\ln(1)$$ لفتح القفل الثاني؟',
       options: ['$2$', '$e^2$', '$0$', '$3$'],
       correctIndex: 0,
       visualType: 'ln_props',
       hint: 'تذكّر: $\\ln(1) = 0$، والأس $2$ ينزل أمام $\\ln$: $\\ln(e^2) = 2\\ln(e) = 2 \\times 1$.',
-      successMsg: 'أحسنت! $\\ln(e^2) + \\ln(1) = 2 + 0 = 2$. لقد أتقنت أساسيات $\\ln$!'
+      successMsg: 'أحسنت! $\\ln(e^2) + \\ln(1) = 2 + 0 = 2$.'
+    },
+    {
+      prompt: 'تحدي 2BAC PC: ما هي مجموعة تعريف الدالة $f(x) = \\ln(x - 3)$؟',
+      options: [
+        '$D_f = [3, +\\infty[$',
+        '$D_f = ]3, +\\infty[$',
+        '$D_f = ]0, +\\infty[$',
+        '$D_f = \\mathbb{R} \\setminus \\{3\\}$'
+      ],
+      correctIndex: 1,
+      visualType: 'ln_curve',
+      hint: 'الشرط الصارم للوغاريتم هو أن يكون ما بداخله موجباً **قطعاً**: $x - 3 > 0 \\iff x > 3$ (المجال مفتوح عند $3$!).',
+      successMsg: 'انضباط تام! $x - 3 > 0 \\iff x \\in ]3, +\\infty[$. بوابة وادي $\\ln$ مفتوحة!'
     }
   ],
 
@@ -257,7 +309,7 @@ window.GATE_PUZZLES = {
       successMsg: 'رائع جداً! هذه القاعدة الذهبية: $e^x > 0$ دائماً، لذا يستحيل أن تساوي $-2$ أو $0$!'
     },
     {
-      prompt: 'ما هي مشتقة الدالة $f(x) = e^{2x} + 3$؟',
+      prompt: 'حرّك النقطة على $y = e^x$ لتشاهد المماس. ما هي مشتقة الدالة $f(x) = e^{2x} + 3$؟',
       options: [
         '$f\'(x) = e^{2x}$',
         '$f\'(x) = 2e^{2x}$',
@@ -266,18 +318,27 @@ window.GATE_PUZZLES = {
       ],
       correctIndex: 1,
       visualType: 'exp_tangent',
+      slider: { label: 'حرّك $x$ لمراقبة ميل المماس $m = e^x$:', min: 0, max: 26, val: 12, format: v => `x = ${((v - 12) / 10).toFixed(1)}` },
       hint: 'مشتقة العدد الثابت $3$ هي $0$، ومشتقة $e^{u(x)}$ هي $u\'(x) e^{u(x)}$ حيث $u(x) = 2x \\implies u\'(x) = 2$.',
-      successMsg: 'ممتاز! $(e^{2x})\' = 2e^{2x}$. أنت جاهز للطيران إلى معبد التكامل!'
+      successMsg: 'ممتاز! $(e^{2x})\' = 2e^{2x}$.'
+    },
+    {
+      prompt: 'في الترتيب التصاعدي للنهايات (التفوق الأسي)، ما قيمة النهاية: $$\\lim_{x \\to +\\infty} \\frac{e^x}{x^2}$$',
+      options: ['$0$', '$1$', '$+\\infty$', '$e$'],
+      correctIndex: 2,
+      visualType: 'exp_curve',
+      hint: 'تذكّر قاعدة النمو الأسي السريع: عند $+\\infty$، الدالة $e^x$ تغلب أي قوة $x^n$ دائماً!',
+      successMsg: 'أحسنت! $\\lim_{x\\to+\\infty} \\frac{e^x}{x^n} = +\\infty$ لجميع $n \\in \\mathbb{N}$.'
     }
   ],
 
   3: [
     {
-      prompt: 'حرّك شريط المستطيلات في الرسم لترى كيف تقترب المستطيلات من المساحة الحقيقية تحت منحنى $y = \\frac{1}{x}$ من $x=1$ إلى $x=e$.\nما القيمة المضبوطة لهذه المساحة: $$I = \\int_1^e \\frac{1}{x}\\,dx$$',
+      prompt: 'حرّك شريط المستطيلات $n$ لتشاهد المجموع يقترب من المساحة الدقيقة تحت $y = \\frac{1}{x}$ على $[1, e]$.\nما القيمة المضبوطة للتكامل: $$I = \\int_1^e \\frac{1}{x}\\,dx$$',
       options: ['$0$', '$e$', '$1$', '$e - 1$'],
       correctIndex: 2,
       visualType: 'int_ln_area',
-      hasRiemannSlider: true,
+      slider: { label: 'حرّك عدد المستطيلات $n$:', min: 1, max: 24, val: 6, format: v => `n = ${v}` },
       hint: 'الدالة الأصلية لـ $\\frac{1}{x}$ على $]0, +\\infty[$ هي $\\ln(x)$. إذن نطبق $[\\ln x]_1^e = \\ln(e) - \\ln(1)$.',
       successMsg: 'مذهل! $\\ln(e) - \\ln(1) = 1 - 0 = 1$. المساحة تساوي $1$ بالضبط!'
     },
@@ -286,8 +347,22 @@ window.GATE_PUZZLES = {
       options: ['$e$', '$e - 1$', '$1$', '$e + 1$'],
       correctIndex: 1,
       visualType: 'int_riemann',
+      slider: { label: 'عدد المستطيلات التقريبية $n$:', min: 1, max: 24, val: 6, format: v => `n = ${v}` },
       hint: 'أصلية $e^x$ هي $e^x$ نفسها. احسب $F(1) - F(0) = e^1 - e^0$ ولا تنسَ أن $e^0 = 1$!',
       successMsg: 'أحسنت! هذا من أكثر الأخطاء شيوعاً وقد تفاديته: $e^1 - e^0 = e - 1$!'
+    },
+    {
+      prompt: 'أوجد دالة أصلية للدالة $f(x) = \\frac{2x}{x^2 + 1}$ على $\\mathbb{R}$:',
+      options: [
+        '$F(x) = \\ln(x^2 + 1)$',
+        '$F(x) = \\frac{1}{x^2 + 1}$',
+        '$F(x) = x^2 \\ln(x^2 + 1)$',
+        '$F(x) = e^{x^2 + 1}$'
+      ],
+      correctIndex: 0,
+      visualType: 'int_chasles',
+      hint: 'لاحظ أن البسط $2x$ هو بالضبط مشتقة المقام $u(x) = x^2 + 1 > 0$، إذن هي من الشكل $\\frac{u\'}{u}$!',
+      successMsg: 'بطل! أصلية $\\frac{u\'}{u}$ هي $\\ln|u|$، وبما أن $x^2+1 > 0$ فالأصلية هي $\\ln(x^2+1)$!'
     }
   ],
 
@@ -301,25 +376,38 @@ window.GATE_PUZZLES = {
       successMsg: 'ذكي جداً! $e^{\\ln 5} - e^0 = 5 - 1 = 4$.'
     },
     {
-      prompt: 'تحدي الختام (المكاملة بالأجزاء): لحساب $\\int_1^e \\ln(x)\\,dx$، اخترنا $v(x)=\\ln x$ و $u\'(x)=1$ (ومنه $u(x)=x$).\nما النتيجة النهائية لهذا التكامل؟',
+      prompt: 'المكاملة بالأجزاء: لحساب $\\int_1^e \\ln(x)\\,dx$، اخترنا $v(x)=\\ln x$ و $u\'(x)=1$ (ومنه $u(x)=x$).\nما النتيجة النهائية لهذا التكامل؟',
       options: ['$e$', '$1$', '$e - 1$', '$0$'],
       correctIndex: 1,
       visualType: 'mix_ibp',
       hint: 'طبّق $[x\\ln x]_1^e - \\int_1^e x\\cdot\\frac{1}{x}\\,dx = (e\\ln e - 1\\ln 1) - \\int_1^e 1\\,dx = e - (e - 1)$.',
-      successMsg: 'عبقري! $\\int_1^e \\ln(x)\\,dx = 1$ تماماً! تهانينا يا بطل التحليل الرياضي 2BAC!'
+      successMsg: 'عبقري! $\\int_1^e \\ln(x)\\,dx = 1$ تماماً!'
+    },
+    {
+      prompt: 'تحدي المساحة (الوطني 2BAC PC): احسب مساحة الحيز المحصور بين $y = e^x$ و $y = x$ على $[0, 1]$ (بوحدة $\\|\\vec{i}\\|=\\|\\vec{j}\\|=1\\,\\text{cm}$):',
+      options: [
+        '$e - 1\\,\\text{cm}^2$',
+        '$e - \\frac{3}{2}\\,\\text{cm}^2$',
+        '$e + \\frac{1}{2}\\,\\text{cm}^2$',
+        '$1\\,\\text{cm}^2$'
+      ],
+      correctIndex: 1,
+      visualType: 'mix_area_between',
+      slider: { label: 'اسحب الحد العلوي $t$ للمساحة المظللة:', min: 1, max: 10, val: 10, format: v => `t = ${(v / 10).toFixed(1)}` },
+      hint: 'على $[0, 1]$ لدينا $e^x > x$، إذن $\\mathcal{A} = \\int_0^1 (e^x - x)\\,dx = [e^x - \\frac{x^2}{2}]_0^1 = (e - \\frac{1}{2}) - (1 - 0)$.',
+      successMsg: 'إتقان كامل بمستوى الامتحان الوطني! $\\mathcal{A} = e - \\frac{3}{2}\\,\\text{cm}^2$. تهانينا يا بطل 2BAC!'
     }
   ]
 };
 
 // ======================= VISUAL DIAGRAM RENDERER =======================
-window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
+window.drawLessonDiagram = function(canvas, visualType, sliderVal = 6) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const W = canvas.width;
   const H = canvas.height;
   ctx.clearRect(0, 0, W, H);
 
-  // Dark Blueprint background
   ctx.fillStyle = '#050c17';
   ctx.fillRect(0, 0, W, H);
   ctx.direction = 'ltr';
@@ -327,12 +415,12 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
   let xmin = -1.2, xmax = 4.5, ymin = -2.0, ymax = 3.2;
   if (visualType === 'exp_curve') { xmin = -2.2; xmax = 2.2; ymin = -0.6; ymax = 5.0; }
   else if (visualType === 'exp_mirror') { xmin = -1.8; xmax = 4.2; ymin = -1.8; ymax = 4.2; }
-  else if (visualType === 'exp_tangent') { xmin = -1.5; xmax = 2.0; ymin = -0.5; ymax = 4.5; }
-  else if (visualType === 'int_riemann') { xmin = -0.3; xmax = 3.4; ymin = -0.4; ymax = 4.0; }
-  else if (visualType === 'int_ln_area') { xmin = 0; xmax = 3.5; ymin = -0.3; ymax = 1.6; }
+  else if (visualType === 'exp_tangent') { xmin = -1.5; xmax = 2.0; ymin = -0.5; ymax = 4.8; }
+  else if (visualType === 'int_riemann') { xmin = -0.25; xmax = 1.35; ymin = -0.4; ymax = 3.2; }
+  else if (visualType === 'int_ln_area') { xmin = 0; xmax = 3.5; ymin = -0.3; ymax = 1.65; }
   else if (visualType === 'int_chasles') { xmin = -0.4; xmax = 5.6; ymin = -0.4; ymax = 3.0; }
   else if (visualType === 'mix_ibp') { xmin = 0; xmax = 3.3; ymin = -0.3; ymax = 1.5; }
-  else if (visualType === 'mix_area_between') { xmin = -0.3; xmax = 1.5; ymin = -0.3; ymax = 3.2; }
+  else if (visualType === 'mix_area_between') { xmin = -0.25; xmax = 1.45; ymin = -0.3; ymax = 3.1; }
   else if (visualType === 'ln_props') { xmin = 0; xmax = 7.0; ymin = -0.6; ymax = 2.6; }
 
   const pad = 26;
@@ -402,7 +490,7 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
     ctx.stroke();
     if (label) {
       ctx.fillStyle = color;
-      ctx.font = 'italic 12px KaTeX_Math, Cambria Math, serif';
+      ctx.font = 'italic 11.5px KaTeX_Math, Cambria Math, serif';
       ctx.textAlign = 'left';
       ctx.fillText(label, px + dx, py + dy);
     }
@@ -420,7 +508,6 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
   };
 
   if (visualType === 'ln_curve') {
-    // Forbidden zone x <= 0
     ctx.fillStyle = 'rgba(244, 63, 94, 0.16)';
     ctx.fillRect(pad * 0.4, pad * 0.4, Math.max(0, toX(0) - pad * 0.4), H - pad * 0.8);
     mathText('x \\le 0', (pad * 0.4 + toX(0)) / 2, toY(1.2), 11, '#fda4af', 'center');
@@ -428,7 +515,20 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
     plotFn(x => x > 0.08 ? Math.log(x) : NaN, '#34d399', false, 0.08, xmax);
     dot(1, 0, '(1, 0)', '#fbbf24', 6, 14);
     dot(Math.E, 1, '(e, 1)', '#38bdf8', 6, -8);
-    mathText('y = \\ln(x)', toX(2.9), toY(1.85), 13, '#34d399', 'left');
+
+    const xProbe = Math.max(0.2, Math.min(4.0, (Number(sliderVal) || 27) / 10));
+    const yProbe = Math.log(xProbe);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(toX(xProbe), toY(0));
+    ctx.lineTo(toX(xProbe), toY(yProbe));
+    ctx.stroke();
+    ctx.restore();
+    dot(xProbe, yProbe, '', yProbe >= 0 ? '#34d399' : '#fb7185');
+    mathText(`\\ln(${xProbe.toFixed(1)}) = ${yProbe.toFixed(2)}`, W - 14, 18, 12, yProbe >= 0 ? '#6ee7b7' : '#fda4af', 'right');
+    mathText('y = \\ln(x)', toX(2.9), toY(2.05), 13, '#34d399', 'left');
   } else if (visualType === 'ln_props') {
     plotFn(x => x > 0.2 ? Math.log(x) : NaN, '#34d399', false, 0.25, xmax);
     dot(2, Math.log(2), '', '#38bdf8');
@@ -452,19 +552,21 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
     mathText('y = x', toX(3.0), toY(3.3), 12, '#94a3b8', 'left');
   } else if (visualType === 'exp_tangent') {
     plotFn(x => Math.exp(x), '#fbbf24');
-    plotFn(x => x + 1, '#38bdf8', true, -1.2, 1.4, 2);
-    dot(0, 1, '', '#38bdf8');
-    mathText('m = 1', toX(0) + 10, toY(1) + 10, 11, '#38bdf8', 'left');
-    dot(1, Math.E, '', '#34d399');
-    mathText('m = e', toX(1) + 10, toY(Math.E), 11, '#34d399', 'left');
+    const xp = Math.max(-1.2, Math.min(1.4, ((Number(sliderVal) ?? 12) - 12) / 10));
+    const yp = Math.exp(xp);
+    plotFn(x => yp + yp * (x - xp), '#38bdf8', true, xp - 0.9, xp + 0.9, 2);
+    dot(xp, yp, '', '#38bdf8');
+    mathText(`x=${xp.toFixed(1)},\\; m=e^x=${yp.toFixed(2)}`, W - 14, 18, 12, '#7dd3fc', 'right');
   } else if (visualType === 'int_riemann') {
-    const f = x => Math.exp(x * 0.45);
-    const a = 0.2, b = 2.8;
-    const n = Math.max(1, Math.min(16, Number(sliderVal) || 4));
+    const f = x => Math.exp(x);
+    const a = 0, b = 1;
+    const n = Math.max(1, Math.min(24, Number(sliderVal) || 6));
     const dx = (b - a) / n;
+    let sum = 0;
     for (let i = 0; i < n; i++) {
       const xi = a + i * dx;
       const h = f(xi + dx * 0.5);
+      sum += h * dx;
       const rx = toX(xi);
       const rw = toX(xi + dx) - rx;
       const ry = toY(h);
@@ -475,15 +577,17 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
       ctx.lineWidth = 1.2;
       ctx.strokeRect(rx, ry, Math.max(1, rw - 1), rh);
     }
-    plotFn(f, '#fbbf24', false, 0, 3.2);
-    mathText(`n = ${n}`, toX(0.25), toY(3.3), 12, '#fbbf24', 'left');
+    plotFn(f, '#fbbf24', false, -0.2, 1.25);
+    mathText(`n=${n},\\; S_n\\approx ${sum.toFixed(3)}`, W - 14, 18, 12, '#fbbf24', 'right');
   } else if (visualType === 'int_ln_area') {
     const a = 1, b = Math.E;
-    const n = Math.max(1, Math.min(20, Number(sliderVal) || 6));
+    const n = Math.max(1, Math.min(24, Number(sliderVal) || 6));
     const dx = (b - a) / n;
+    let sum = 0;
     for (let i = 0; i < n; i++) {
       const xi = a + i * dx;
       const h = 1 / (xi + dx * 0.5);
+      sum += h * dx;
       const rx = toX(xi);
       const rw = toX(xi + dx) - rx;
       const ry = toY(h);
@@ -497,7 +601,7 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
     plotFn(x => x > 0.4 ? 1 / x : NaN, '#fbbf24', false, 0.5, 3.4);
     dot(1, 1, '1', '#fbbf24', 8, -8);
     dot(Math.E, 1 / Math.E, 'e', '#34d399', 6, -9);
-    mathText('y = \\frac{1}{x},\\; \\mathcal{A} = 1', toX(1.3), toY(1.25), 12, '#e0f2fe', 'left');
+    mathText(`n=${n},\\; S_n\\approx ${sum.toFixed(4)} \\to 1`, W - 14, 18, 12, '#e0f2fe', 'right');
   } else if (visualType === 'int_chasles') {
     const f = x => 1.2 + 0.5 * Math.sin(x * 0.9);
     const fillRange = (x0, x1, color) => {
@@ -534,22 +638,25 @@ window.drawLessonDiagram = function(canvas, visualType, sliderVal = 4) {
     dot(Math.E, 1, '(e, 1)', '#34d399', -26, -8);
     mathText('\\int_1^e \\ln(x)\\,dx = 1', toX(1.3), toY(1.2), 12, '#f3e8ff', 'left');
   } else if (visualType === 'mix_area_between') {
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
+    const tMax = Math.max(0.1, Math.min(1.0, (Number(sliderVal) || 10) / 10));
+    const areaVal = Math.exp(tMax) - 0.5 * tMax * tMax - 1;
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.3)';
     ctx.beginPath();
     for (let i = 0; i <= 40; i++) {
-      const x = i / 40;
+      const x = (tMax * i) / 40;
       const px = toX(x), py = toY(Math.exp(x));
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     for (let i = 40; i >= 0; i--) {
-      const x = i / 40;
+      const x = (tMax * i) / 40;
       ctx.lineTo(toX(x), toY(x));
     }
     ctx.closePath();
     ctx.fill();
     plotFn(x => Math.exp(x), '#fbbf24', false, -0.2, 1.25);
     plotFn(x => x, '#38bdf8', false, -0.2, 1.4);
-    mathText('e^x', toX(0.9), toY(2.7), 12, '#fbbf24', 'left');
+    mathText(`\\mathcal{A}([0,${tMax.toFixed(1)}]) \\approx ${areaVal.toFixed(3)}`, W - 14, 18, 12, '#fde68a', 'right');
+    mathText('e^x', toX(0.95), toY(2.65), 12, '#fbbf24', 'left');
     mathText('y = x', toX(1.05), toY(0.95), 12, '#38bdf8', 'left');
   }
 };

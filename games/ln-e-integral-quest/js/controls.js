@@ -1,24 +1,44 @@
 /**
- * Simple Mario-Style Input Manager:
- * Keyboard + Touch D-Pad + PlayStation DualSense / Xbox Controller
+ * Console-Grade Input Manager v2.0
+ * Keyboard + Touch Controls + PlayStation DualSense / Xbox Controller
+ * Full focus navigation across Start, Lesson, Gate, Notebook, Pause, and Victory modals.
  */
 
 window.QuestInput = {
   keys: {},
-  touch: { left: false, right: false, up: false, down: false, jump: false },
+  touch: { left: false, right: false, up: false, down: false, jump: false, dash: false },
   prevJumpPressed: false,
+  prevDashPressed: false,
 
   gamepadSlot: -1,
   gamepadConnected: false,
   prevButtons: {},
-  prevHat: { up: false, down: false, left: false, right: false },
   inputLockUntil: 0,
-  navCooldownAt: 0
+  lastNavDir: null,
+  nextNavRepeatAt: 0,
+
+  pauseFocusIdx: 0,
+  victoryFocusIdx: 0,
+  gateFocusIdx: 0
 };
 
 window.lockQuestInput = function(ms = 200) {
   window.QuestInput.inputLockUntil = performance.now() + ms;
 };
+
+function applyMenuFocus(selector, key) {
+  const items = Array.from(document.querySelectorAll(selector)).filter(el => !el.disabled && !el.closest('.hidden'));
+  if (!items.length) return items;
+  const len = items.length;
+  window.QuestInput[key] = ((window.QuestInput[key] % len) + len) % len;
+  items.forEach((el, idx) => el.classList.toggle('gp-focused', idx === window.QuestInput[key]));
+  items[window.QuestInput[key]]?.scrollIntoView({ block: 'nearest' });
+  return items;
+}
+
+window.applyPauseFocus = () => applyMenuFocus('.pause-item', 'pauseFocusIdx');
+window.applyVictoryFocus = () => applyMenuFocus('.victory-item', 'victoryFocusIdx');
+window.applyGateFocus = () => applyMenuFocus('.gate-opt-btn', 'gateFocusIdx');
 
 function findPad() {
   if (!navigator.getGamepads) return null;
@@ -68,6 +88,27 @@ window.triggerQuestHaptic = async function(duration = 60, weak = 0.35, strong = 
   }
 };
 
+function hasActiveGateSlider() {
+  const row = document.getElementById('gateSliderRow');
+  return row && !row.classList.contains('hidden');
+}
+
+function adjustSlider(rowId, sliderId, delta) {
+  const row = document.getElementById(rowId);
+  const slider = document.getElementById(sliderId);
+  if (!row || row.classList.contains('hidden') || !slider) return false;
+  const min = parseInt(slider.min, 10) || 1;
+  const max = parseInt(slider.max, 10) || 12;
+  const cur = parseInt(slider.value, 10) || min;
+  const next = Math.max(min, Math.min(max, cur + delta));
+  if (next !== cur) {
+    slider.value = String(next);
+    slider.dispatchEvent(new Event('input'));
+    window.QuestAudio?.playUiTick?.();
+  }
+  return true;
+}
+
 window.initQuestControls = function(getGame) {
   window.addEventListener('keydown', (e) => {
     const g = getGame();
@@ -81,14 +122,26 @@ window.initQuestControls = function(getGame) {
       document.getElementById('btnToggleAudio')?.click();
       return;
     }
+    if (e.code === 'KeyB' && !isRepeat) {
+      document.getElementById('btnToggleMusic')?.click();
+      return;
+    }
 
     if (g.mode === 'start') {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         e.preventDefault();
-        window.selectStartWorld(Math.min(4, g.selectedWorldId + 1));
+        const next = g.selectedWorldId % 2 === 1 ? g.selectedWorldId + 1 : g.selectedWorldId;
+        window.selectStartWorld(next);
       } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
         e.preventDefault();
-        window.selectStartWorld(Math.max(1, g.selectedWorldId - 1));
+        const next = g.selectedWorldId % 2 === 0 ? g.selectedWorldId - 1 : g.selectedWorldId;
+        window.selectStartWorld(next);
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        e.preventDefault();
+        window.selectStartWorld(Math.min(4, g.selectedWorldId + 2));
+      } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        window.selectStartWorld(Math.max(1, g.selectedWorldId - 2));
       } else if (e.code === 'Enter' || e.code === 'Space') {
         e.preventDefault();
         window.startWorldFromModal(g.selectedWorldId);
@@ -112,8 +165,35 @@ window.initQuestControls = function(getGame) {
       else if (e.code === 'Digit2') { e.preventDefault(); window.submitGateAnswer(1); }
       else if (e.code === 'Digit3') { e.preventDefault(); window.submitGateAnswer(2); }
       else if (e.code === 'Digit4') { e.preventDefault(); window.submitGateAnswer(3); }
-      else if (e.code === 'KeyH') { e.preventDefault(); window.toggleGateHint(); }
-      else if (e.code === 'Escape') { e.preventDefault(); window.closeGateModal(); }
+      else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        if (hasActiveGateSlider()) adjustSlider('gateSliderRow', 'gateSlider', -1);
+        else { window.QuestInput.gateFocusIdx++; window.applyGateFocus(); window.QuestAudio?.playUiTick?.(); }
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        if (hasActiveGateSlider()) adjustSlider('gateSliderRow', 'gateSlider', 1);
+        else { window.QuestInput.gateFocusIdx--; window.applyGateFocus(); window.QuestAudio?.playUiTick?.(); }
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        e.preventDefault();
+        window.QuestInput.gateFocusIdx += 2;
+        window.applyGateFocus();
+        window.QuestAudio?.playUiTick?.();
+      } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        window.QuestInput.gateFocusIdx -= 2;
+        window.applyGateFocus();
+        window.QuestAudio?.playUiTick?.();
+      } else if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        const items = window.applyGateFocus();
+        items[window.QuestInput.gateFocusIdx]?.click();
+      } else if (e.code === 'KeyH') {
+        e.preventDefault();
+        window.toggleGateHint();
+      } else if (e.code === 'Escape') {
+        e.preventDefault();
+        window.closeGateModal();
+      }
       return;
     }
 
@@ -121,22 +201,57 @@ window.initQuestControls = function(getGame) {
       if (e.code === 'Escape' || e.code === 'KeyH') {
         e.preventDefault();
         window.closeNotebookModal();
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        window.cycleNotebookTab?.(1);
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        window.cycleNotebookTab?.(-1);
+      } else if (e.code === 'BracketLeft') {
+        adjustSlider('labSliderRow', 'labSlider', -1);
+      } else if (e.code === 'BracketRight') {
+        adjustSlider('labSliderRow', 'labSlider', 1);
       }
       return;
     }
 
     if (g.mode === 'pause') {
+      const items = window.applyPauseFocus();
       if (e.code === 'Escape' || e.code === 'KeyP') {
         e.preventDefault();
         window.resumeFromPause();
+      } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        window.QuestInput.pauseFocusIdx--;
+        window.applyPauseFocus();
+        window.QuestAudio?.playUiTick?.();
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        e.preventDefault();
+        window.QuestInput.pauseFocusIdx++;
+        window.applyPauseFocus();
+        window.QuestAudio?.playUiTick?.();
+      } else if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        items[window.QuestInput.pauseFocusIdx]?.click();
       }
       return;
     }
 
     if (g.mode === 'victory') {
-      if (e.code === 'Enter' || e.code === 'Space') {
+      const items = window.applyVictoryFocus();
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowDown') {
         e.preventDefault();
-        window.advanceAfterVictory();
+        window.QuestInput.victoryFocusIdx++;
+        window.applyVictoryFocus();
+        window.QuestAudio?.playUiTick?.();
+      } else if (e.code === 'ArrowRight' || e.code === 'ArrowUp') {
+        e.preventDefault();
+        window.QuestInput.victoryFocusIdx--;
+        window.applyVictoryFocus();
+        window.QuestAudio?.playUiTick?.();
+      } else if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        items[window.QuestInput.victoryFocusIdx]?.click();
       }
       return;
     }
@@ -155,6 +270,9 @@ window.initQuestControls = function(getGame) {
       } else if (e.code === 'KeyH' && !isRepeat) {
         e.preventDefault();
         window.openNotebookModal();
+      } else if (e.code === 'KeyR' && !isRepeat) {
+        e.preventDefault();
+        window.startWorldFromModal(g.world.id);
       }
     }
   });
@@ -165,10 +283,9 @@ window.initQuestControls = function(getGame) {
 
   window.addEventListener('blur', () => {
     window.QuestInput.keys = {};
-    window.QuestInput.touch = { left: false, right: false, up: false, down: false, jump: false };
+    window.QuestInput.touch = { left: false, right: false, up: false, down: false, jump: false, dash: false };
   });
 
-  // Bind touch / pointer controls cleanly
   const bindHold = (elId, key) => {
     const el = document.getElementById(elId);
     if (!el) return;
@@ -194,6 +311,7 @@ window.initQuestControls = function(getGame) {
   bindHold('btnTouchUp', 'up');
   bindHold('btnTouchDown', 'down');
   bindHold('btnTouchJump', 'jump');
+  bindHold('btnTouchDash', 'dash');
 
   const interactBtn = document.getElementById('btnTouchInteract');
   if (interactBtn) {
@@ -204,6 +322,35 @@ window.initQuestControls = function(getGame) {
     });
   }
 };
+
+function readNavDir(gp, now, locked) {
+  if (locked) return null;
+  const lx = gp.axes[0] || 0;
+  const ly = gp.axes[1] || 0;
+  const b = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
+  let dir = null;
+
+  if (b(12) || ly < -0.55) dir = 'up';
+  else if (b(13) || ly > 0.55) dir = 'down';
+  else if (b(14) || lx < -0.55) dir = 'left';
+  else if (b(15) || lx > 0.55) dir = 'right';
+
+  if (!dir) {
+    window.QuestInput.lastNavDir = null;
+    window.QuestInput.nextNavRepeatAt = 0;
+    return null;
+  }
+  if (dir !== window.QuestInput.lastNavDir) {
+    window.QuestInput.lastNavDir = dir;
+    window.QuestInput.nextNavRepeatAt = now + 240;
+    return dir;
+  }
+  if (now >= window.QuestInput.nextNavRepeatAt) {
+    window.QuestInput.nextNavRepeatAt = now + 130;
+    return dir;
+  }
+  return null;
+}
 
 window.pollQuestInputs = function(g) {
   const gp = findPad();
@@ -220,6 +367,7 @@ window.pollQuestInputs = function(g) {
   if (k.ArrowDown || k.KeyS || t.down) moveY += 1;
 
   let jumpHeld = !!(k.Space || k.KeyW || k.ArrowUp || t.jump);
+  let dashHeld = !!(k.ShiftLeft || k.ShiftRight || k.KeyC || t.dash);
   let sprintHeld = !!(k.ShiftLeft || k.ShiftRight);
 
   const now = performance.now();
@@ -240,12 +388,15 @@ window.pollQuestInputs = function(g) {
     const eCircle = edge(1);
     const eSquare = edge(2);
     const eTri = edge(3);
+    const eL1 = edge(4);
     const eR1 = edge(5);
+    const eSelect = edge(8);
     const eOptions = edge(9);
-    const eUp = edge(12);
-    const eDown = edge(13);
-    const eLeft = edge(14);
-    const eRight = edge(15);
+    const navDir = readNavDir(gp, now, locked);
+
+    if (eSelect) {
+      document.getElementById('btnToggleAudio')?.click();
+    }
 
     if (Math.abs(lx) > 0.2) moveX = lx;
     else {
@@ -260,11 +411,16 @@ window.pollQuestInputs = function(g) {
     }
 
     if (btnDown(0)) jumpHeld = true;
-    if (btnDown(7) || btnDown(1)) sprintHeld = true;
+    if (btnDown(1) || btnDown(6) || btnDown(7)) {
+      dashHeld = true;
+      sprintHeld = true;
+    }
 
     if (g.mode === 'start') {
-      if (eLeft) window.selectStartWorld(Math.min(4, g.selectedWorldId + 1));
-      else if (eRight) window.selectStartWorld(Math.max(1, g.selectedWorldId - 1));
+      if (navDir === 'left') window.selectStartWorld(g.selectedWorldId % 2 === 1 ? g.selectedWorldId + 1 : g.selectedWorldId);
+      else if (navDir === 'right') window.selectStartWorld(g.selectedWorldId % 2 === 0 ? g.selectedWorldId - 1 : g.selectedWorldId);
+      else if (navDir === 'down') window.selectStartWorld(Math.min(4, g.selectedWorldId + 2));
+      else if (navDir === 'up') window.selectStartWorld(Math.max(1, g.selectedWorldId - 2));
       else if (eCross) window.startWorldFromModal(g.selectedWorldId);
       else if (eTri) window.openNotebookModal();
     } else if (g.mode === 'lesson') {
@@ -275,31 +431,66 @@ window.pollQuestInputs = function(g) {
       else if (eSquare) window.submitGateAnswer(2);
       else if (eTri) window.submitGateAnswer(3);
       else if (eR1) window.toggleGateHint();
+      else if (navDir === 'left') adjustSlider('gateSliderRow', 'gateSlider', -1);
+      else if (navDir === 'right') adjustSlider('gateSliderRow', 'gateSlider', 1);
       else if (eOptions) window.closeGateModal();
     } else if (g.mode === 'notebook') {
       if (eCircle || eTri || eOptions) window.closeNotebookModal();
+      else if (eL1 || navDir === 'right') window.cycleNotebookTab?.(-1);
+      else if (eR1 || navDir === 'left') window.cycleNotebookTab?.(1);
+      else if (navDir === 'down') {
+        document.getElementById('notebookContent')?.scrollBy({ top: 110, behavior: 'smooth' });
+      } else if (navDir === 'up') {
+        document.getElementById('notebookContent')?.scrollBy({ top: -110, behavior: 'smooth' });
+      }
     } else if (g.mode === 'pause') {
+      const items = window.applyPauseFocus();
       if (eCircle || eOptions) window.resumeFromPause();
-      else if (eCross) document.getElementById('btnPauseResume')?.click();
+      else if (navDir === 'up') {
+        window.QuestInput.pauseFocusIdx--;
+        window.applyPauseFocus();
+        window.QuestAudio?.playUiTick?.();
+      } else if (navDir === 'down') {
+        window.QuestInput.pauseFocusIdx++;
+        window.applyPauseFocus();
+        window.QuestAudio?.playUiTick?.();
+      } else if (eCross) {
+        items[window.QuestInput.pauseFocusIdx]?.click();
+      }
     } else if (g.mode === 'victory') {
-      if (eCross) window.advanceAfterVictory();
-      else if (eCircle) document.querySelector('#victoryModal a')?.click();
+      const items = window.applyVictoryFocus();
+      if (navDir === 'left' || navDir === 'down') {
+        window.QuestInput.victoryFocusIdx++;
+        window.applyVictoryFocus();
+        window.QuestAudio?.playUiTick?.();
+      } else if (navDir === 'right' || navDir === 'up') {
+        window.QuestInput.victoryFocusIdx--;
+        window.applyVictoryFocus();
+        window.QuestAudio?.playUiTick?.();
+      } else if (eCross) {
+        items[window.QuestInput.victoryFocusIdx]?.click();
+      } else if (eCircle) {
+        document.querySelector('#victoryModal a')?.click();
+      }
     } else if (g.mode === 'play') {
       if (eSquare) window.triggerHeroInteract();
       if (eTri) window.openNotebookModal();
       if (eOptions) window.openPauseModal();
-      if (eUp || eDown) { /* handled via moveY */ }
     }
   }
 
   const jumpJustPressed = !locked && jumpHeld && !window.QuestInput.prevJumpPressed;
   window.QuestInput.prevJumpPressed = jumpHeld;
 
+  const dashJustPressed = !locked && dashHeld && !window.QuestInput.prevDashPressed;
+  window.QuestInput.prevDashPressed = dashHeld;
+
   return {
     moveX: Math.max(-1, Math.min(1, moveX)),
     moveY: Math.max(-1, Math.min(1, moveY)),
     jumpHeld,
     jumpJustPressed,
+    dashJustPressed,
     sprintHeld
   };
 };

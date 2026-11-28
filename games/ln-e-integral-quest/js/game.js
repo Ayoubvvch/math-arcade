@@ -1,5 +1,5 @@
 /**
- * مغامرة ln و e والتكامل — Main Game Engine & Pedagogical UI Controller
+ * مغامرة ln و e والتكامل v2.0 — Main Game Engine, Physics, Interactive Lab & UI Controller
  */
 
 (function() {
@@ -30,6 +30,13 @@
     } catch (e) {}
   }
 
+  function formatTime(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${m}:${rem < 10 ? '0' : ''}${rem}`;
+  }
+
   function resizeCanvas() {
     viewW = window.innerWidth;
     viewH = window.innerHeight;
@@ -51,6 +58,7 @@
       returnModeAfterNotebook: 'play',
       world,
       time: 0,
+      playTime: 0,
       shake: 0,
       hurtFlash: 0,
 
@@ -63,14 +71,24 @@
         halfH: 19,
         facing: 1,
         grounded: false,
+        standingPlat: null,
         coyoteTimer: 0,
         jumpBuffer: 0,
+        dropThroughTimer: 0,
+        springJumping: false,
         onLadder: false,
         walkCycle: 0,
         climbCycle: 0,
         hasWings: false,
         flying: false,
         wingFuel: 100,
+        dashTimer: 0,
+        dashCooldown: 0,
+        dashDir: 1,
+        afterimageTick: 0,
+        scaleX: 1,
+        scaleY: 1,
+        stompCombo: 0,
         hearts: 3,
         maxHearts: 3,
         invulnTimer: 0,
@@ -78,12 +96,14 @@
         respawnY: world.spawn.y
       },
 
-      platforms: world.platforms,
+      platforms: (world.platforms || []).map(p => ({ ...p, baseX: p.x, baseY: p.y, dx: 0, dy: 0 })),
       ladders: world.ladders || [],
       springs: (world.springs || []).map(s => ({ ...s, bounceTimer: 0 })),
       wings: (world.wings || []).map(w => ({ ...w, collected: false })),
       updrafts: world.updrafts || [],
-      areaPillars: (world.areaPillars || []).map(p => ({ ...p, lit: false })),
+      rings: (world.rings || []).map(r => ({ ...r, collected: false })),
+      hearts: (world.hearts || []).map(ht => ({ ...ht, collected: false })),
+      areaPillars: (world.areaPillars || []).map(p => ({ ...p, lit: false, fillAnim: 0 })),
       questionBlocks: (world.questionBlocks || []).map(qb => ({ ...qb, opened: false, bumpOffset: 0 })),
       puzzles: (world.puzzles || []).map(pz => ({
         ...pz,
@@ -102,6 +122,10 @@
       doorAutoPrompted: false,
       areaBonusGiven: false,
 
+      coinCombo: 0,
+      coinComboTimer: 0,
+      coinPops: [],
+      afterimages: [],
       particles: [],
       floatingTexts: [],
       score: 0
@@ -167,12 +191,12 @@
         color
       });
     }
-    while (state.particles.length > 140) state.particles.shift();
+    while (state.particles.length > 160) state.particles.shift();
   }
 
   function addFloatText(x, y, text, color = '#34d399', ltr = false) {
     state.floatingTexts.push({ x, y, text, color, ltr, life: 1.25 });
-    if (state.floatingTexts.length > 20) state.floatingTexts.shift();
+    if (state.floatingTexts.length > 24) state.floatingTexts.shift();
   }
 
   // =========================================================================
@@ -189,19 +213,29 @@
       btn.type = 'button';
       btn.className = `world-card ${w.id === state.selectedWorldId ? 'selected' : ''}`;
       const starsStr = rec ? '⭐'.repeat(rec.stars) : 'جديد';
+      const metaText = rec
+        ? `مكتمل (${starsStr}) • 🪙 ${rec.coins || 0} • ⏱ ${formatTime(rec.bestTime || 0)}`
+        : 'جاهز للاستكشاف من الصفر';
       btn.innerHTML = `
         <div class="world-card-top">
           <span class="world-card-title"></span>
           <span class="world-card-badge">${w.badge}</span>
         </div>
         <div class="world-card-desc"></div>
-        <div class="world-card-meta">${rec ? `مكتمل (${starsStr})` : 'جاهز للاستكشاف من الصفر'}</div>
+        <div class="world-card-meta">${metaText}</div>
       `;
       setMixed(btn.querySelector('.world-card-title'), w.title);
       setMixed(btn.querySelector('.world-card-desc'), w.desc);
       btn.addEventListener('click', () => {
         window.QuestAudio?.playUiTick?.();
-        window.selectStartWorld(w.id);
+        if (state.selectedWorldId === w.id) {
+          window.startWorldFromModal(w.id);
+        } else {
+          window.selectStartWorld(w.id);
+        }
+      });
+      btn.addEventListener('dblclick', () => {
+        window.startWorldFromModal(w.id);
       });
       grid.appendChild(btn);
     });
@@ -214,12 +248,13 @@
   }
 
   window.selectStartWorld = function(id) {
-    state.selectedWorldId = id;
+    state.selectedWorldId = Math.max(1, Math.min(4, id));
     renderWorldCards();
   };
 
   window.startWorldFromModal = function(worldId) {
     window.QuestAudio?.init?.();
+    window.QuestAudio?.setDucked?.(false);
     window.QuestAudio?.playUiTick?.();
     document.activeElement?.blur?.();
     const keepId = worldId || state.selectedWorldId || 1;
@@ -235,6 +270,7 @@
     hideAllModals();
     state.mode = 'start';
     state.selectedWorldId = state.world.id;
+    window.QuestAudio?.setDucked?.(true);
     renderWorldCards();
     document.getElementById('startModal')?.classList.remove('hidden');
     window.lockQuestInput(180);
@@ -247,6 +283,7 @@
     const lesson = window.QUEST_LESSONS[lessonId];
     if (!lesson) return;
     state.mode = 'lesson';
+    window.QuestAudio?.setDucked?.(true);
     window.lockQuestInput(240);
 
     document.getElementById('lessonStepTag').textContent = lesson.stepLabel;
@@ -257,7 +294,7 @@
     setMixed(document.getElementById('lessonCanvasCaption'), lesson.caption);
 
     const cvs = document.getElementById('lessonCanvas');
-    window.drawLessonDiagram(cvs, lesson.visualType, 6);
+    window.drawLessonDiagram(cvs, lesson.visualType, lesson.defaultSlider || 6);
 
     document.getElementById('lessonModal')?.classList.remove('hidden');
   }
@@ -265,25 +302,83 @@
   window.closeLessonModal = function() {
     document.getElementById('lessonModal')?.classList.add('hidden');
     document.activeElement?.blur?.();
-    if (state.mode === 'lesson') state.mode = 'play';
+    if (state.mode === 'lesson') {
+      state.mode = 'play';
+      window.QuestAudio?.setDucked?.(false);
+    }
     window.QuestAudio?.playUiTick?.();
     window.lockQuestInput(200);
   };
 
   // =========================================================================
-  // STUDY NOTEBOOK MODAL (دفتر الدروس من الصفر)
+  // STUDY NOTEBOOK & INTERACTIVE LAB MODAL
   // =========================================================================
+  const NOTEBOOK_TABS = ['ln', 'exp', 'integral', 'cheatsheet', 'lab'];
   let activeNotebookTab = 'ln';
+  let activeLabIdx = 0;
+
+  function renderLabPane() {
+    const presets = window.NOTEBOOK_LAB_PRESETS || [];
+    const p = presets[activeLabIdx] || presets[0];
+    if (!p) return;
+
+    const row = document.getElementById('labPresetRow');
+    if (row) {
+      row.innerHTML = '';
+      presets.forEach((item, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `arcade-btn lab-preset-btn ${idx === activeLabIdx ? 'active' : ''}`;
+        setMixed(btn, item.label);
+        btn.addEventListener('click', () => {
+          activeLabIdx = idx;
+          window.QuestAudio?.playUiTick?.();
+          renderLabPane();
+        });
+        row.appendChild(btn);
+      });
+    }
+
+    const slider = document.getElementById('labSlider');
+    const valEl = document.getElementById('labSliderVal');
+    const capEl = document.getElementById('labCaption');
+    const cvs = document.getElementById('labCanvas');
+
+    if (slider) {
+      slider.min = String(p.min);
+      slider.max = String(p.max);
+      slider.value = String(p.val);
+    }
+    if (valEl) {
+      const txt = p.formatSlider(p.val);
+      if (window.MathKaTeX?.renderLatex) window.MathKaTeX.renderLatex(valEl, txt);
+      else valEl.textContent = txt;
+    }
+    if (capEl) setMixed(capEl, p.caption);
+    if (cvs) window.drawLessonDiagram(cvs, p.id, p.val);
+  }
 
   function renderNotebookTab(tabKey) {
     activeNotebookTab = tabKey;
     document.querySelectorAll('.nb-tab').forEach(b => {
       b.classList.toggle('active', b.dataset.tab === tabKey);
     });
-    const container = document.getElementById('notebookContent');
-    if (!container) return;
+    const contentEl = document.getElementById('notebookContent');
+    const labEl = document.getElementById('notebookLabPane');
+
+    if (tabKey === 'lab') {
+      contentEl?.classList.add('hidden');
+      labEl?.classList.remove('hidden');
+      renderLabPane();
+      return;
+    }
+
+    labEl?.classList.add('hidden');
+    contentEl?.classList.remove('hidden');
+    if (!contentEl) return;
+
     const blocks = window.QUEST_NOTEBOOK[tabKey] || [];
-    container.innerHTML = '';
+    contentEl.innerHTML = '';
 
     blocks.forEach(item => {
       const card = document.createElement('div');
@@ -298,17 +393,24 @@
       f.className = 'nb-block-formula';
       setMixed(f, item.formula);
       card.append(t, b, f);
-      container.appendChild(card);
+      contentEl.appendChild(card);
     });
   }
 
-  window.openNotebookModal = function() {
+  window.cycleNotebookTab = function(delta) {
+    const idx = NOTEBOOK_TABS.indexOf(activeNotebookTab);
+    const next = NOTEBOOK_TABS[(idx + delta + NOTEBOOK_TABS.length) % NOTEBOOK_TABS.length];
+    renderNotebookTab(next);
+    window.QuestAudio?.playUiTick?.();
+  };
+
+  window.openNotebookModal = function(tabOverride) {
     if (state.mode === 'notebook') return;
     state.returnModeAfterNotebook = (state.mode === 'start' || state.mode === 'pause') ? state.mode : 'play';
     state.mode = 'notebook';
-    // Default tab matches current world topic!
+    window.QuestAudio?.setDucked?.(true);
     const mapTab = { 1: 'ln', 2: 'exp', 3: 'integral', 4: 'cheatsheet' };
-    renderNotebookTab(mapTab[state.world.id] || 'ln');
+    renderNotebookTab(tabOverride || mapTab[state.world.id] || 'ln');
     document.getElementById('pauseModal')?.classList.add('hidden');
     document.getElementById('notebookModal')?.classList.remove('hidden');
     window.QuestAudio?.playUiTick?.();
@@ -321,6 +423,8 @@
     state.mode = state.returnModeAfterNotebook || 'play';
     if (state.mode === 'pause') {
       document.getElementById('pauseModal')?.classList.remove('hidden');
+    } else if (state.mode === 'play') {
+      window.QuestAudio?.setDucked?.(false);
     }
     window.QuestAudio?.playUiTick?.();
     window.lockQuestInput(180);
@@ -346,13 +450,20 @@
 
     const sliderRow = document.getElementById('gateSliderRow');
     const slider = document.getElementById('gateSlider');
+    const sliderLbl = document.getElementById('gateSliderLabel');
+    const sliderValEl = document.getElementById('gateSliderVal');
     const gateCvs = document.getElementById('gateCanvas');
 
-    if (step.hasRiemannSlider && sliderRow && slider) {
+    if (step.slider && sliderRow && slider) {
       sliderRow.classList.remove('hidden');
-      slider.value = '6';
-      window.MathKaTeX?.renderLatex?.(document.getElementById('gateSliderVal'), 'n = 6');
-      window.drawLessonDiagram(gateCvs, step.visualType, 6);
+      slider.min = String(step.slider.min);
+      slider.max = String(step.slider.max);
+      slider.value = String(step.slider.val);
+      if (sliderLbl) setMixed(sliderLbl, step.slider.label);
+      const valTxt = step.slider.format(step.slider.val);
+      if (window.MathKaTeX?.renderLatex) window.MathKaTeX.renderLatex(sliderValEl, valTxt);
+      else if (sliderValEl) sliderValEl.textContent = valTxt;
+      window.drawLessonDiagram(gateCvs, step.visualType, step.slider.val);
     } else {
       sliderRow?.classList.add('hidden');
       window.drawLessonDiagram(gateCvs, step.visualType, 6);
@@ -361,10 +472,11 @@
     for (let i = 0; i < 4; i++) {
       const btn = document.getElementById(`gateOpt${i}`);
       if (!btn) continue;
-      btn.classList.remove('opt-right', 'opt-wrong');
+      btn.classList.remove('opt-right', 'opt-wrong', 'gp-focused');
       btn.disabled = false;
       setMixed(btn.querySelector('.opt-label'), step.options[i] || '');
     }
+    window.QuestInput.gateFocusIdx = 0;
   }
 
   window.openGateModal = function() {
@@ -374,6 +486,7 @@
     }
     state.mode = 'gate';
     state.gateStepIdx = 0;
+    window.QuestAudio?.setDucked?.(true);
     renderGateStep();
     document.getElementById('gatePuzzleModal')?.classList.remove('hidden');
     window.QuestAudio?.playUiTick?.();
@@ -383,7 +496,10 @@
   window.closeGateModal = function() {
     document.getElementById('gatePuzzleModal')?.classList.add('hidden');
     document.activeElement?.blur?.();
-    if (state.mode === 'gate') state.mode = 'play';
+    if (state.mode === 'gate') {
+      state.mode = 'play';
+      window.QuestAudio?.setDucked?.(false);
+    }
     window.lockQuestInput(200);
   };
 
@@ -422,12 +538,13 @@
           renderGateStep();
         } else {
           state.gateSolved = true;
-          state.score += 400;
+          state.score += 450;
+          window.QuestAudio?.playGateUnlock?.();
           window.closeGateModal();
-          spawnParticles(state.castleDoor.x, state.castleDoor.y - 40, 28, '#34d399', 260);
+          spawnParticles(state.castleDoor.x, state.castleDoor.y - 40, 34, '#34d399', 260);
           showToast('🎉 فُتحت بوابة القلعة! تقدم الآن للمس راية النجاح 🚩!', false, 4.5);
         }
-      }, 1100);
+      }, 1050);
     } else {
       btn.classList.add('opt-wrong');
       btn.disabled = true;
@@ -443,10 +560,26 @@
   // =========================================================================
   // PAUSE & VICTORY MODALS
   // =========================================================================
+  function syncAudioButtonsUI() {
+    const muted = window.QuestAudio?.isMuted?.();
+    const musicOn = window.QuestAudio?.isMusicEnabled?.();
+    const audBtn = document.getElementById('btnToggleAudio');
+    const musBtn = document.getElementById('btnToggleMusic');
+    const pMusBtn = document.getElementById('btnPauseMusic');
+    if (audBtn) audBtn.textContent = muted ? '🔇' : '🔊';
+    if (musBtn) musBtn.textContent = musicOn ? '🎵' : '🎶';
+    if (musBtn) musBtn.style.opacity = musicOn ? '1' : '0.45';
+    if (pMusBtn) pMusBtn.textContent = musicOn ? '🎵 الموسيقى: مفعّلة' : '🎵 الموسيقى: متوقفة';
+  }
+
   window.openPauseModal = function() {
     if (state.mode !== 'play') return;
     state.mode = 'pause';
+    window.QuestAudio?.setDucked?.(true);
+    syncAudioButtonsUI();
     document.getElementById('pauseModal')?.classList.remove('hidden');
+    window.QuestInput.pauseFocusIdx = 0;
+    window.applyPauseFocus();
     window.QuestAudio?.playUiTick?.();
     window.lockQuestInput(180);
   };
@@ -454,7 +587,10 @@
   window.resumeFromPause = function() {
     document.getElementById('pauseModal')?.classList.add('hidden');
     document.activeElement?.blur?.();
-    if (state.mode === 'pause') state.mode = 'play';
+    if (state.mode === 'pause') {
+      state.mode = 'play';
+      window.QuestAudio?.setDucked?.(false);
+    }
     window.QuestAudio?.playUiTick?.();
     window.lockQuestInput(180);
   };
@@ -462,9 +598,10 @@
   function finishWorldVictory() {
     if (state.mode === 'victory') return;
     state.mode = 'victory';
+    window.QuestAudio?.setDucked?.(true);
     window.QuestAudio?.playVictory?.();
     window.triggerQuestHaptic(140, 0.6, 0.8);
-    spawnParticles(state.flagpole.x, state.flagpole.y - 110, 42, '#fbbf24', 300);
+    spawnParticles(state.flagpole.x, state.flagpole.y - 110, 48, '#fbbf24', 300);
 
     const coinsGot = state.coins.filter(c => c.collected).length;
     const totalCoins = state.coins.length;
@@ -473,14 +610,17 @@
     const puzzlesGot = state.puzzles.filter(p => p.solved).length;
     const totalPuzzles = state.puzzles.length;
 
+    const minCoinsForThree = Math.ceil(totalCoins * 0.7);
     let stars = 1;
     if (lessonsGot >= 2 && puzzlesGot === totalPuzzles) stars = 2;
-    if (lessonsGot === totalLessons && puzzlesGot === totalPuzzles && coinsGot >= Math.ceil(totalCoins * 0.5)) stars = 3;
+    if (lessonsGot === totalLessons && puzzlesGot === totalPuzzles && coinsGot >= minCoinsForThree) stars = 3;
 
     const prev = progress.completed[state.world.id];
     progress.completed[state.world.id] = {
       stars: Math.max(stars, prev ? prev.stars : 0),
-      coins: coinsGot
+      coins: Math.max(coinsGot, prev ? prev.coins || 0 : 0),
+      bestScore: Math.max(state.score, prev ? prev.bestScore || 0 : 0),
+      bestTime: prev && prev.bestTime ? Math.min(state.playTime, prev.bestTime) : state.playTime
     };
     saveProgress();
 
@@ -496,6 +636,21 @@
     document.getElementById('vCoins').textContent = `${coinsGot} / ${totalCoins}`;
     document.getElementById('vLessons').textContent = `${lessonsGot} / ${totalLessons}`;
     document.getElementById('vPuzzles').textContent = `${puzzlesGot} / ${totalPuzzles}`;
+    document.getElementById('vScoreTime').textContent = `${state.score} • ${formatTime(state.playTime)}`;
+
+    const tipEl = document.getElementById('victoryStarTip');
+    if (tipEl) {
+      if (stars < 3) {
+        const missing = [];
+        if (lessonsGot < totalLessons) missing.push(`افتح كل مكعبات الدروس (${lessonsGot}/${totalLessons})`);
+        if (puzzlesGot < totalPuzzles) missing.push(`حلّ كل الألغاز (${puzzlesGot}/${totalPuzzles})`);
+        if (coinsGot < minCoinsForThree) missing.push(`اجمع ${minCoinsForThree} عملات على الأقل`);
+        tipEl.textContent = `💡 للنجمة الثالثة (⭐⭐⭐): ${missing.join(' + ')}.`;
+        tipEl.classList.remove('hidden');
+      } else {
+        tipEl.classList.add('hidden');
+      }
+    }
 
     const tk = document.getElementById('victoryTakeaways');
     if (tk) {
@@ -515,6 +670,8 @@
     }
 
     document.getElementById('victoryModal')?.classList.remove('hidden');
+    window.QuestInput.victoryFocusIdx = 0;
+    window.applyVictoryFocus();
     window.lockQuestInput(260);
   }
 
@@ -536,17 +693,15 @@
     if (state.mode !== 'play') return;
     const h = state.hero;
 
-    // Near Castle Door?
-    if (Math.hypot(h.x - state.castleDoor.x, h.y - state.castleDoor.y) <= 75) {
+    if (Math.hypot(h.x - state.castleDoor.x, h.y - state.castleDoor.y) <= 78) {
       window.openGateModal();
       return;
     }
 
-    // Near an opened Question Block? (Re-read anytime!)
     for (const qb of state.questionBlocks) {
       const cx = qb.x + 22;
       const cy = qb.y + 19;
-      if (Math.hypot(h.x - cx, h.y - cy) <= 75) {
+      if (Math.hypot(h.x - cx, h.y - cy) <= 78) {
         openLessonModal(qb.lessonId);
         return;
       }
@@ -557,7 +712,7 @@
   // MARIO PLATFORMER PHYSICS & INTERACTIONS
   // =========================================================================
   function triggerQuestionBlock(qb) {
-    qb.bumpOffset = -9;
+    qb.bumpOffset = -10;
     window.QuestAudio?.playBlockBump?.();
     window.triggerQuestHaptic(45, 0.3, 0.35);
     spawnParticles(qb.x + 22, qb.y, 16, '#fbbf24', 170);
@@ -565,7 +720,8 @@
     if (!qb.opened) {
       qb.opened = true;
       state.score += 150;
-      addFloatText(qb.x + 22, qb.y - 14, '+150 درس جديد!', '#fde047');
+      state.coinPops.push({ x: qb.x + 22, y: qb.y - 10, vy: -270, life: 0.55 });
+      addFloatText(qb.x + 22, qb.y - 16, '+150 درس جديد!', '#fde047');
     }
     openLessonModal(qb.lessonId);
   }
@@ -584,12 +740,12 @@
       if (target) {
         spawnParticles(target.x + target.w / 2, target.y + 15, 28, '#34d399', 240);
       }
-      addFloatText(opt.x + (pz.kind === 'blocks' ? 36 : 0), opt.y - 45, '✓ أحسنت! +250', '#34d399');
+      addFloatText(opt.x + (pz.kind === 'blocks' ? 39 : 0), opt.y - 45, '✓ أحسنت! +250', '#34d399');
       showToast(pz.successMsg, false, 4.5);
     } else {
       opt.triedWrong = true;
       window.QuestAudio?.playWrong?.();
-      addFloatText(opt.x + (pz.kind === 'blocks' ? 36 : 0), opt.y - 45, 'حاول مرة أخرى', '#fbbf24');
+      addFloatText(opt.x + (pz.kind === 'blocks' ? 39 : 0), opt.y - 45, 'حاول مرة أخرى', '#fbbf24');
       showToast(opt.hint || 'فكّر قليلاً في القاعدة وجرب خياراً آخر!', true, 4.2);
     }
   }
@@ -599,6 +755,7 @@
     if (h.invulnTimer > 0) return;
     h.hearts--;
     h.invulnTimer = 1.5;
+    h.stompCombo = 0;
     state.hurtFlash = 1.0;
     state.shake = 10;
     window.QuestAudio?.playHurt?.();
@@ -612,6 +769,7 @@
       h.vy = 0;
       h.onLadder = false;
       h.flying = false;
+      h.dashTimer = 0;
       h.wingFuel = 100;
       showToast('تم إرجاعك لنقطة الحفظ بقلوب كاملة! ❤️❤️❤️', true, 3.2);
     } else {
@@ -632,7 +790,6 @@
       }
     }
 
-    // Visual bump bounce recovery & spring timer
     for (const qb of state.questionBlocks) {
       if (qb.bumpOffset < 0) qb.bumpOffset = Math.min(0, qb.bumpOffset + dt * 55);
     }
@@ -644,8 +801,26 @@
     for (const sp of state.springs) {
       if (sp.bounceTimer > 0) sp.bounceTimer = Math.max(0, sp.bounceTimer - dt);
     }
+    for (const pil of state.areaPillars) {
+      if (pil.lit && pil.fillAnim < 1) {
+        pil.fillAnim = Math.min(1, pil.fillAnim + dt * 3.8);
+      }
+    }
 
-    // Particles & floating text animate even lightly
+    for (let i = state.coinPops.length - 1; i >= 0; i--) {
+      const cp = state.coinPops[i];
+      cp.y += cp.vy * dt;
+      cp.vy += 820 * dt;
+      cp.life -= dt;
+      if (cp.life <= 0) state.coinPops.splice(i, 1);
+    }
+
+    for (let i = state.afterimages.length - 1; i >= 0; i--) {
+      const gh = state.afterimages[i];
+      gh.alpha -= dt * 4.5;
+      if (gh.alpha <= 0) state.afterimages.splice(i, 1);
+    }
+
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const pt = state.particles[i];
       pt.x += pt.vx * dt;
@@ -663,13 +838,47 @@
 
     if (state.mode !== 'play') return;
 
+    state.playTime += dt;
+    if (state.coinComboTimer > 0) {
+      state.coinComboTimer = Math.max(0, state.coinComboTimer - dt);
+      if (state.coinComboTimer === 0) state.coinCombo = 0;
+    }
+
+    // Update Moving Platforms first
+    for (const plat of state.platforms) {
+      if (plat.moveAxis) {
+        const oldX = plat.x;
+        const oldY = plat.y;
+        const offset = Math.sin(state.playTime * (plat.moveSpeed || 1.5)) * (plat.moveRange || 50);
+        if (plat.moveAxis === 'x') plat.x = plat.baseX + offset;
+        else if (plat.moveAxis === 'y') plat.y = plat.baseY + offset;
+        plat.dx = plat.x - oldX;
+        plat.dy = plat.y - oldY;
+      } else {
+        plat.dx = 0;
+        plat.dy = 0;
+      }
+    }
+
     const h = state.hero;
     const world = state.world;
 
     if (h.invulnTimer > 0) h.invulnTimer = Math.max(0, h.invulnTimer - dt);
+    if (h.dashCooldown > 0) h.dashCooldown = Math.max(0, h.dashCooldown - dt);
+    if (h.dropThroughTimer > 0) h.dropThroughTimer = Math.max(0, h.dropThroughTimer - dt);
+
+    // Smooth squash & stretch recovery
+    h.scaleX += (1 - h.scaleX) * Math.min(1, dt * 16);
+    h.scaleY += (1 - h.scaleY) * Math.min(1, dt * 16);
     h.flying = false;
 
-    // 1. Check Ladder Overlap & Climbing
+    // Carry hero along with moving platform if grounded on one
+    if (h.grounded && h.standingPlat) {
+      h.x += h.standingPlat.dx;
+      h.y += h.standingPlat.dy;
+    }
+
+    // 1. Ladder Overlap & Climbing
     let activeLadder = null;
     for (const lad of state.ladders) {
       if (Math.abs(h.x - lad.x) <= 22 && h.y + h.halfH >= lad.topY - 6 && h.y - h.halfH <= lad.bottomY + 4) {
@@ -682,22 +891,48 @@
       const pressingDownAtBottom = input.moveY > 0 && h.y + h.halfH >= activeLadder.bottomY - 3;
       if (!pressingDownAtBottom) {
         h.onLadder = true;
+        h.dashTimer = 0;
       }
     }
-    if (!activeLadder) {
-      h.onLadder = false;
+    if (!activeLadder) h.onLadder = false;
+
+    // 2. Drop-through one-way platform (Down + Jump)
+    if (h.grounded && h.standingPlat && !h.standingPlat.ground && input.moveY > 0.6 && input.jumpJustPressed && !activeLadder) {
+      h.dropThroughTimer = 0.22;
+      h.grounded = false;
+      h.standingPlat = null;
+      h.coyoteTimer = 0;
+      h.jumpBuffer = 0;
+      h.y += 5;
+      h.vy = 90;
+    } else {
+      if (input.jumpJustPressed) h.jumpBuffer = 0.14;
+      else h.jumpBuffer = Math.max(0, h.jumpBuffer - dt);
     }
 
-    // 2. Jump Buffer & Coyote Time
-    if (input.jumpJustPressed) h.jumpBuffer = 0.14;
-    else h.jumpBuffer = Math.max(0, h.jumpBuffer - dt);
+    if (h.grounded) {
+      h.coyoteTimer = 0.12;
+      h.stompCombo = 0;
+    } else {
+      h.coyoteTimer = Math.max(0, h.coyoteTimer - dt);
+    }
 
-    if (h.grounded) h.coyoteTimer = 0.12;
-    else h.coyoteTimer = Math.max(0, h.coyoteTimer - dt);
+    // 3. Euler Dash trigger
+    if (input.dashJustPressed && h.dashCooldown <= 0 && h.dashTimer <= 0 && !h.onLadder) {
+      h.dashTimer = 0.145;
+      h.dashCooldown = 0.65;
+      h.dashDir = Math.abs(input.moveX) > 0.2 ? Math.sign(input.moveX) : (h.facing || 1);
+      h.facing = h.dashDir;
+      h.vy = 0;
+      h.springJumping = false;
+      h.scaleX = 1.28;
+      h.scaleY = 0.76;
+      window.QuestAudio?.playDash?.();
+      window.triggerQuestHaptic(35, 0.3, 0.25);
+      spawnParticles(h.x, h.y, 10, '#38bdf8', 165);
+    }
 
-    // 3. Movement (Ladder vs Ground/Air)
-    const maxSpeed = input.sprintHeld ? 345 : 275;
-    if (Math.abs(input.moveX) > 0.1) {
+    if (Math.abs(input.moveX) > 0.1 && h.dashTimer <= 0) {
       h.facing = Math.sign(input.moveX);
     }
 
@@ -705,14 +940,18 @@
     const prevY = h.y;
     const prevTop = prevY - h.halfH;
     const prevBottom = prevY + h.halfH;
+    const wasGrounded = h.grounded;
+    const prevVy = h.vy;
 
+    // 4. Movement (Ladder vs Dash vs Ground/Air)
     if (h.onLadder && activeLadder) {
-      h.vx = input.moveX * 150;
-      h.vy = input.moveY * 215;
+      h.vx = input.moveX * 155;
+      h.vy = input.moveY * 220;
       h.x += (activeLadder.x - h.x) * Math.min(1, dt * 6) + h.vx * dt;
       h.y += h.vy * dt;
       h.climbCycle += Math.abs(input.moveY) * dt * 11;
       h.grounded = false;
+      h.standingPlat = null;
 
       if (h.y + h.halfH <= activeLadder.topY + 2 && input.moveY < 0) {
         h.y = activeLadder.topY - h.halfH;
@@ -727,12 +966,26 @@
       }
       if (input.jumpJustPressed && Math.abs(input.moveY) < 0.35) {
         h.onLadder = false;
-        h.vy = -540;
+        h.vy = -560;
+        h.scaleX = 0.8;
+        h.scaleY = 1.22;
         window.QuestAudio?.playJump?.();
       }
+    } else if (h.dashTimer > 0) {
+      h.dashTimer = Math.max(0, h.dashTimer - dt);
+      h.vx = h.dashDir * 640;
+      h.vy = 0;
+      h.x += h.vx * dt;
+      h.afterimageTick -= dt;
+      if (h.afterimageTick <= 0) {
+        h.afterimageTick = 0.03;
+        state.afterimages.push({ x: h.x, y: h.y, alpha: 1, color: world.theme.accent });
+        if (state.afterimages.length > 10) state.afterimages.shift();
+      }
     } else {
+      const maxSpeed = input.sprintHeld ? 355 : 280;
       const targetVx = input.moveX * maxSpeed;
-      const accel = h.grounded ? 18 : 11;
+      const accel = h.grounded ? 19 : 11.5;
       h.vx += (targetVx - h.vx) * Math.min(1, dt * accel);
       h.x += h.vx * dt;
 
@@ -742,61 +995,69 @@
 
       // Jump from Ground / Coyote
       if (h.jumpBuffer > 0 && h.coyoteTimer > 0) {
-        h.vy = -590;
+        h.vy = -605;
         h.grounded = false;
+        h.standingPlat = null;
         h.coyoteTimer = 0;
         h.jumpBuffer = 0;
+        h.springJumping = false;
+        h.scaleX = 0.78;
+        h.scaleY = 1.24;
         window.QuestAudio?.playJump?.();
-        spawnParticles(h.x, h.y + h.halfH, 6, '#e2e8f0', 90);
+        spawnParticles(h.x, h.y + h.halfH, 7, '#e2e8f0', 95);
       } else if (h.hasWings && !h.grounded) {
-        // Wing flight!
         if (input.jumpJustPressed && h.wingFuel >= 8) {
-          h.vy = Math.min(h.vy, -340);
+          h.vy = Math.min(h.vy, -350);
           h.wingFuel = Math.max(0, h.wingFuel - 8);
           h.flying = true;
           window.QuestAudio?.playWingFlap?.();
-          spawnParticles(h.x, h.y + 8, 5, '#fde047', 100);
+          spawnParticles(h.x, h.y + 8, 6, '#fde047', 110);
         } else if (input.jumpHeld && h.wingFuel > 0) {
-          h.vy = Math.max(-285, h.vy - 1750 * dt);
-          h.wingFuel = Math.max(0, h.wingFuel - 28 * dt);
+          h.vy = Math.max(-295, h.vy - 1800 * dt);
+          h.wingFuel = Math.max(0, h.wingFuel - 26 * dt);
           h.flying = true;
         }
       }
 
-      // Updraft currents lift hero smoothly!
+      // Variable Jump Cut for crisp Mario arc control
+      if (!h.grounded && !h.flying && !h.springJumping && !input.jumpHeld && h.vy < -215) {
+        h.vy = Math.max(-215, h.vy * Math.pow(0.24, dt * 14));
+      }
+
+      // Updraft currents lift hero smoothly
       for (const up of state.updrafts) {
         if (h.x >= up.x && h.x <= up.x + up.w && h.y >= up.y && h.y <= up.y + up.h) {
-          h.vy = Math.max(-360, h.vy - 2100 * dt);
-          h.wingFuel = Math.min(100, h.wingFuel + 55 * dt);
+          h.vy = Math.max(-375, h.vy - 2150 * dt);
+          h.wingFuel = Math.min(100, h.wingFuel + 60 * dt);
           h.flying = true;
         }
       }
 
-      // Gravity
-      h.vy = Math.min(820, h.vy + 1350 * dt);
+      h.vy = Math.min(840, h.vy + 1420 * dt);
+      if (h.vy >= 0) h.springJumping = false;
       h.y += h.vy * dt;
     }
 
-    // Clamp Left Wall (x = 40) & Right Edge
+    // Clamp Left Asymptote Wall (x = 40) & Right Edge
     if (h.x - h.halfW < 40) {
       h.x = 40 + h.halfW;
       h.vx = 0;
+      if (Math.random() < 0.15) spawnParticles(42, h.y, 2, '#fb7185', 60);
     }
     if (h.x + h.halfW > world.width - 10) {
       h.x = world.width - 10 - h.halfW;
       h.vx = 0;
     }
 
-    // 4. Solid Barrier Collision (Puzzle 2 Barriers)
+    // 5. Solid Barrier Collision
     for (const pz of state.puzzles) {
       if (pz.barrier && !pz.solved) {
         const bar = pz.barrier;
-        const barTop = 0;
-        if (h.y + h.halfH > barTop && h.y - h.halfH < bar.y + bar.h) {
-          if (prevX + h.halfW <= bar.x + 4 && h.x + h.halfW > bar.x) {
+        if (h.y + h.halfH > 0 && h.y - h.halfH < bar.y + bar.h) {
+          if (prevX + h.halfW <= bar.x + 6 && h.x + h.halfW > bar.x) {
             h.x = bar.x - h.halfW;
             h.vx = 0;
-          } else if (prevX - h.halfW >= bar.x + bar.w - 4 && h.x - h.halfW < bar.x + bar.w) {
+          } else if (prevX - h.halfW >= bar.x + bar.w - 6 && h.x - h.halfW < bar.x + bar.w) {
             h.x = bar.x + bar.w + h.halfW;
             h.vx = 0;
           }
@@ -804,8 +1065,9 @@
       }
     }
 
-    // 5. Platforms & Bridges Landing
+    // 6. Platforms & Bridges Landing
     h.grounded = false;
+    h.standingPlat = null;
     const solids = [...state.platforms];
     for (const pz of state.puzzles) {
       if (pz.bridge && pz.solved) solids.push(pz.bridge);
@@ -815,11 +1077,11 @@
       for (const plat of solids) {
         const overlapX = h.x + h.halfW - 3 > plat.x && h.x - h.halfW + 3 < plat.x + plat.w;
         if (plat.ground) {
-          // Ground blocks behave solidly from top and sides
           if (overlapX && h.vy >= 0 && prevBottom <= plat.y + 14 && h.y + h.halfH >= plat.y) {
             h.y = plat.y - h.halfH;
             h.vy = 0;
             h.grounded = true;
+            h.standingPlat = plat;
           } else if (h.y + h.halfH > plat.y + 10 && h.y - h.halfH < plat.y + plat.h) {
             if (prevX + h.halfW <= plat.x + 6 && h.x + h.halfW > plat.x) {
               h.x = plat.x - h.halfW;
@@ -829,18 +1091,19 @@
               h.vx = 0;
             }
           }
-        } else {
-          // Floating platforms are one-way so ladders & jumps pass cleanly from below!
-          if (overlapX && h.vy >= 0 && prevBottom <= plat.y + 12 && h.y + h.halfH >= plat.y) {
+        } else if (h.dropThroughTimer <= 0) {
+          const tol = plat.dy ? 16 : 12;
+          if (overlapX && h.vy >= 0 && prevBottom <= plat.y + tol && h.y + h.halfH >= plat.y) {
             h.y = plat.y - h.halfH;
             h.vy = 0;
             h.grounded = true;
+            h.standingPlat = plat;
           }
         }
       }
     }
 
-    // 6. ? Question Blocks & Choice Blocks (Solid 4-way + Head-bump triggers!)
+    // 7. ? Question Blocks & Choice Blocks (Solid 4-way + Head-bump triggers)
     const bumpables = [];
     for (const qb of state.questionBlocks) {
       bumpables.push({ kind: 'qb', ref: qb, x: qb.x, y: qb.y, w: 44, h: 38 });
@@ -848,7 +1111,7 @@
     for (const pz of state.puzzles) {
       if (pz.kind === 'blocks') {
         for (const opt of pz.options) {
-          bumpables.push({ kind: 'choice', pz, ref: opt, x: opt.x, y: opt.y, w: 72, h: 38 });
+          bumpables.push({ kind: 'choice', pz, ref: opt, x: opt.x, y: opt.y, w: 78, h: 38 });
         }
       }
     }
@@ -856,71 +1119,127 @@
     for (const blk of bumpables) {
       const overlapX = h.x + h.halfW - 2 > blk.x && h.x - h.halfW + 2 < blk.x + blk.w;
       if (overlapX) {
-        // Head bump from below!
         if (h.vy < 0 && prevTop >= blk.y + blk.h - 10 && h.y - h.halfH <= blk.y + blk.h) {
           h.y = blk.y + blk.h + h.halfH;
           h.vy = 45;
           if (blk.kind === 'qb') {
             triggerQuestionBlock(blk.ref);
           } else {
-            blk.ref.bumpOffset = -9;
+            blk.ref.bumpOffset = -10;
             triggerPuzzleOption(blk.pz, blk.ref);
           }
-        } else if (h.vy >= 0 && prevBottom <= blk.y + 10 && h.y + h.halfH >= blk.y) {
-          // Stand on top!
+          continue;
+        }
+        if (h.vy >= 0 && prevBottom <= blk.y + 10 && h.y + h.halfH >= blk.y) {
           h.y = blk.y - h.halfH;
           h.vy = 0;
           h.grounded = true;
+          continue;
+        }
+      }
+      // Side collision when vertically aligned with block interior
+      if (prevBottom > blk.y + 8 && prevTop < blk.y + blk.h - 8 &&
+          h.y + h.halfH > blk.y + 6 && h.y - h.halfH < blk.y + blk.h - 6) {
+        if (prevX + h.halfW <= blk.x + 5 && h.x + h.halfW > blk.x) {
+          h.x = blk.x - h.halfW;
+          h.vx = 0;
+        } else if (prevX - h.halfW >= blk.x + blk.w - 5 && h.x - h.halfW < blk.x + blk.w) {
+          h.x = blk.x + blk.w + h.halfW;
+          h.vx = 0;
         }
       }
     }
 
-    // Refill wings on ground
-    if (h.grounded && h.hasWings) {
-      h.wingFuel = Math.min(100, h.wingFuel + dt * 110);
+    // Landing juice & dash refresh
+    if (h.grounded && !wasGrounded) {
+      h.dashCooldown = Math.min(h.dashCooldown, 0.08);
+      if (prevVy > 220) {
+        h.scaleX = 1.26;
+        h.scaleY = 0.76;
+        spawnParticles(h.x, h.y + h.halfH, 5, '#cbd5e1', 80);
+        window.QuestAudio?.playLand?.();
+      }
     }
 
-    // 7. Floor Pressure Pads (Puzzle kind === 'pads')
+    if (h.grounded && h.hasWings) {
+      h.wingFuel = Math.min(100, h.wingFuel + dt * 115);
+    }
+
+    // 8. Floor Pressure Pads
     for (const pz of state.puzzles) {
       if (pz.kind === 'pads' && !pz.solved) {
         for (const opt of pz.options) {
-          if (!opt.triedWrong && Math.abs(h.x - opt.x) < 42 && Math.abs((h.y + h.halfH) - opt.y) < 16) {
+          if (!opt.triedWrong && Math.abs(h.x - opt.x) < 44 && Math.abs((h.y + h.halfH) - opt.y) < 16) {
             triggerPuzzleOption(pz, opt);
           }
         }
       }
     }
 
-    // 8. Riemann Area Pillars (World 3)
+    // 9. World Math Pillars (ln sign / Riemann / Area between curves)
     if (state.areaPillars && state.areaPillars.length > 0) {
       for (const pil of state.areaPillars) {
         if (!pil.lit && h.x >= pil.x && h.x <= pil.x + pil.w && h.y + h.halfH >= pil.y - 8) {
           pil.lit = true;
           state.score += 50;
-          window.QuestAudio?.playCoin?.();
+          window.QuestAudio?.playCoin?.(1);
           spawnParticles(pil.x + pil.w / 2, pil.y + 20, 10, '#34d399', 130);
         }
       }
       if (!state.areaBonusGiven && state.areaPillars.every(p => p.lit)) {
         state.areaBonusGiven = true;
-        state.score += 200;
-        showToast('رائع! جمعت 4 مستطيلات لتكوين المساحة الكلية = 4 (+200)!', false, 4.0);
+        state.score += 220;
+        showToast(world.pillarBannerUnlocked || 'أحسنت! أكملت المنطقة الرياضية (+220)!', false, 4.2);
         window.QuestAudio?.playPuzzleSolved?.();
       }
     }
 
-    // 9. Springs
+    // 10. Springs
     for (const sp of state.springs) {
       if (Math.abs(h.x - sp.x) < sp.w / 2 + 8 && Math.abs((h.y + h.halfH) - (sp.y - 14)) < 18 && h.vy >= 0) {
-        h.vy = -790;
+        h.vy = -810;
         h.grounded = false;
+        h.standingPlat = null;
+        h.springJumping = true;
+        h.dashCooldown = 0;
+        h.scaleX = 0.72;
+        h.scaleY = 1.32;
         sp.bounceTimer = 0.25;
         window.QuestAudio?.playSpring?.();
-        spawnParticles(sp.x, sp.y - 16, 12, '#fbbf24', 150);
+        spawnParticles(sp.x, sp.y - 16, 14, '#fbbf24', 160);
       }
     }
 
-    // 10. Wing Pickups
+    // 11. Golden Sky Rings
+    for (const rg of state.rings) {
+      if (!rg.collected && Math.hypot(h.x - rg.x, h.y - rg.y) < 34) {
+        rg.collected = true;
+        state.score += 100;
+        h.wingFuel = Math.min(100, h.wingFuel + 45);
+        h.dashCooldown = 0;
+        window.QuestAudio?.playRing?.(2);
+        spawnParticles(rg.x, rg.y, 18, '#fde047', 190);
+        addFloatText(rg.x, rg.y - 26, '+100 🪽', '#fde047', true);
+      }
+    }
+
+    // 12. Heart Pickups
+    for (const ht of state.hearts) {
+      if (!ht.collected && Math.hypot(h.x - ht.x, h.y - ht.y) < 30) {
+        ht.collected = true;
+        window.QuestAudio?.playHeart?.();
+        spawnParticles(ht.x, ht.y, 16, '#fb7185', 160);
+        if (h.hearts < h.maxHearts) {
+          h.hearts++;
+          addFloatText(ht.x, ht.y - 22, '+1 ❤️', '#fda4af', true);
+        } else {
+          state.score += 150;
+          addFloatText(ht.x, ht.y - 22, '+150 ❤️', '#fda4af', true);
+        }
+      }
+    }
+
+    // 13. Wing Pickups
     for (const wg of state.wings) {
       if (!wg.collected && Math.hypot(h.x - wg.x, h.y - wg.y) < 32) {
         wg.collected = true;
@@ -933,29 +1252,36 @@
       }
     }
 
-    // 11. Coins
+    // 14. Coins with Combo Streak
     for (const c of state.coins) {
-      if (!c.collected && Math.hypot(h.x - c.x, h.y - c.y) < 26) {
+      if (!c.collected && Math.hypot(h.x - c.x, h.y - c.y) < 27) {
         c.collected = true;
-        state.score += 40;
-        window.QuestAudio?.playCoin?.();
-        spawnParticles(c.x, c.y, 8, '#fbbf24', 110);
+        state.coinCombo = state.coinComboTimer > 0 ? state.coinCombo + 1 : 1;
+        state.coinComboTimer = 1.75;
+        const mult = Math.min(4, state.coinCombo);
+        const pts = 40 * mult;
+        state.score += pts;
+        window.QuestAudio?.playCoin?.(state.coinCombo);
+        spawnParticles(c.x, c.y, 8, '#fbbf24', 115);
+        if (mult >= 2) {
+          addFloatText(c.x, c.y - 16, `+${pts} (×${mult})`, '#fde047', true);
+        }
       }
     }
 
-    // 12. Checkpoints
+    // 15. Checkpoints
     for (const cp of state.checkpoints) {
       if (!cp.activated && Math.hypot(h.x - cp.x, (h.y + h.halfH) - cp.y) < 42) {
         cp.activated = true;
         h.respawnX = cp.x;
         h.respawnY = cp.y - 30;
-        window.QuestAudio?.playBlockBump?.();
+        window.QuestAudio?.playCheckpoint?.();
         addFloatText(cp.x, cp.y - 58, '✓ نقطة حفظ', '#34d399');
         spawnParticles(cp.x, cp.y - 36, 14, '#34d399', 150);
       }
     }
 
-    // 13. Critters (Stomp or Hurt)
+    // 16. Critters (Stomp or Hurt)
     for (const cr of state.critters) {
       if (!cr.alive) {
         if (cr.squishTimer > 0) cr.squishTimer -= dt;
@@ -969,18 +1295,23 @@
         if (h.vy > 30 && prevY < cr.y - 2) {
           cr.alive = false;
           cr.squishTimer = 0.6;
-          h.vy = -440;
-          state.score += 100;
-          window.QuestAudio?.playStomp?.();
+          h.vy = -460;
+          h.dashCooldown = 0;
+          h.stompCombo++;
+          const mult = Math.min(4, h.stompCombo);
+          const pts = 100 * mult;
+          state.score += pts;
+          window.QuestAudio?.playStomp?.(h.stompCombo);
+          window.triggerQuestHaptic(45, 0.35, 0.4);
           spawnParticles(cr.x, cr.y, 16, '#fb7185', 160);
-          addFloatText(cr.x, cr.y - 24, '+100', '#34d399', true);
+          addFloatText(cr.x, cr.y - 26, mult > 1 ? `+${pts} ×${mult}` : `+${pts}`, '#34d399', true);
         } else {
           hurtHero('انتبه! اقفز فوق الأعداء لهزمهم مثل Super Mario!');
         }
       }
     }
 
-    // 14. Pit Fall Respawn
+    // 17. Pit Fall Respawn
     if (h.y > world.height + 65) {
       hurtHero('سقطت في الفجوة! تم إرجاعك لنقطة الحفظ.');
       if (h.hearts > 0) {
@@ -990,11 +1321,12 @@
         h.vy = 0;
         h.onLadder = false;
         h.flying = false;
+        h.dashTimer = 0;
         h.wingFuel = 100;
       }
     }
 
-    // 15. Castle Door & Goal Flagpole
+    // 18. Castle Door & Goal Flagpole
     if (!state.gateSolved && !state.doorAutoPrompted && Math.hypot(h.x - state.castleDoor.x, (h.y + h.halfH) - state.castleDoor.y) < 36) {
       state.doorAutoPrompted = true;
       window.openGateModal();
@@ -1046,6 +1378,40 @@
       document.getElementById('hudLessons').textContent = lesStr;
     }
 
+    if (hudCache.score !== state.score) {
+      hudCache.score = state.score;
+      document.getElementById('hudScore').textContent = String(state.score);
+    }
+
+    const tStr = formatTime(state.playTime);
+    if (hudCache.timer !== tStr) {
+      hudCache.timer = tStr;
+      document.getElementById('hudTimer').textContent = tStr;
+    }
+
+    const comboChip = document.getElementById('hudComboChip');
+    if (comboChip) {
+      const showCombo = state.coinCombo >= 2 && state.coinComboTimer > 0;
+      comboChip.classList.toggle('hidden', !showCombo);
+      if (showCombo) {
+        const mult = Math.min(4, state.coinCombo);
+        const cTxt = `×${mult} 🔥`;
+        if (hudCache.combo !== cTxt) {
+          hudCache.combo = cTxt;
+          document.getElementById('hudComboText').textContent = cTxt;
+        }
+      }
+    }
+
+    const dashReady = h.dashCooldown <= 0.02;
+    if (hudCache.dashReady !== dashReady) {
+      hudCache.dashReady = dashReady;
+      const dChip = document.getElementById('hudDashChip');
+      const dLbl = document.getElementById('hudDashLabel');
+      dChip?.classList.toggle('ready', dashReady);
+      if (dLbl) dLbl.textContent = dashReady ? 'جاهز' : '...';
+    }
+
     const wingWrap = document.getElementById('hudWingWrap');
     if (wingWrap) {
       wingWrap.classList.toggle('hidden', !h.hasWings);
@@ -1057,7 +1423,6 @@
       }
     }
 
-    // Live Math Coordinate Badge (100% KaTeX, memoized by MathKaTeX cache)
     const xScaled = Math.max(0.2, 1 + (h.x - 120) / 520);
     let coordLatex = '';
     if (w.id === 1) {
@@ -1080,15 +1445,14 @@
       }
     }
 
-    // Context interact prompt
     const ctxPill = document.getElementById('contextPill');
     if (ctxPill) {
       let prompt = '';
       if (state.mode === 'play') {
-        if (!state.gateSolved && Math.hypot(h.x - state.castleDoor.x, h.y - state.castleDoor.y) <= 80) {
+        if (!state.gateSolved && Math.hypot(h.x - state.castleDoor.x, h.y - state.castleDoor.y) <= 82) {
           prompt = '🏰 اضغط [E / ▢] لفتح لغز القلعة';
         } else {
-          const nearQb = state.questionBlocks.find(qb => qb.opened && Math.hypot(h.x - (qb.x + 22), h.y - (qb.y + 19)) <= 70);
+          const nearQb = state.questionBlocks.find(qb => qb.opened && Math.hypot(h.x - (qb.x + 22), h.y - (qb.y + 19)) <= 74);
           if (nearQb) prompt = '📖 اضغط [E / ▢] لإعادة قراءة هذا الدرس';
         }
       }
@@ -1101,8 +1465,8 @@
   // WIRE UI BUTTONS
   // =========================================================================
   document.getElementById('btnStartAdventure')?.addEventListener('click', () => window.startWorldFromModal(state.selectedWorldId));
-  document.getElementById('btnOpenNotebookFromStart')?.addEventListener('click', window.openNotebookModal);
-  document.getElementById('btnOpenNotebook')?.addEventListener('click', window.openNotebookModal);
+  document.getElementById('btnOpenNotebookFromStart')?.addEventListener('click', () => window.openNotebookModal());
+  document.getElementById('btnOpenNotebook')?.addEventListener('click', () => window.openNotebookModal());
   document.getElementById('btnCloseNotebook')?.addEventListener('click', window.closeNotebookModal);
   document.getElementById('btnReturnFromNotebook')?.addEventListener('click', window.closeNotebookModal);
 
@@ -1111,6 +1475,18 @@
       window.QuestAudio?.playUiTick?.();
       renderNotebookTab(btn.dataset.tab || 'ln');
     });
+  });
+
+  document.getElementById('labSlider')?.addEventListener('input', (e) => {
+    const val = parseInt(e.target.value, 10) || 1;
+    const p = (window.NOTEBOOK_LAB_PRESETS || [])[activeLabIdx];
+    if (!p) return;
+    p.val = val;
+    const valEl = document.getElementById('labSliderVal');
+    const txt = p.formatSlider(val);
+    if (window.MathKaTeX?.renderLatex) window.MathKaTeX.renderLatex(valEl, txt);
+    else if (valEl) valEl.textContent = txt;
+    window.drawLessonDiagram(document.getElementById('labCanvas'), p.id, val);
   });
 
   document.getElementById('btnCloseLesson')?.addEventListener('click', window.closeLessonModal);
@@ -1123,10 +1499,13 @@
 
   document.getElementById('gateSlider')?.addEventListener('input', (e) => {
     const val = parseInt(e.target.value, 10) || 4;
-    window.MathKaTeX?.renderLatex?.(document.getElementById('gateSliderVal'), `n = ${val}`);
     const list = window.GATE_PUZZLES[state.world.id] || [];
     const step = list[state.gateStepIdx];
-    if (step) {
+    const valEl = document.getElementById('gateSliderVal');
+    if (step?.slider) {
+      const txt = step.slider.format(val);
+      if (window.MathKaTeX?.renderLatex) window.MathKaTeX.renderLatex(valEl, txt);
+      else if (valEl) valEl.textContent = txt;
       window.drawLessonDiagram(document.getElementById('gateCanvas'), step.visualType, val);
     }
   });
@@ -1134,9 +1513,18 @@
   document.getElementById('btnToggleAudio')?.addEventListener('click', (e) => {
     e.currentTarget?.blur?.();
     window.QuestAudio?.init?.();
-    const muted = window.QuestAudio?.toggleMute?.();
-    document.getElementById('btnToggleAudio').textContent = muted ? '🔇' : '🔊';
+    window.QuestAudio?.toggleMute?.();
+    syncAudioButtonsUI();
   });
+
+  const handleMusicToggle = (e) => {
+    e?.currentTarget?.blur?.();
+    window.QuestAudio?.init?.();
+    window.QuestAudio?.toggleMusic?.();
+    syncAudioButtonsUI();
+  };
+  document.getElementById('btnToggleMusic')?.addEventListener('click', handleMusicToggle);
+  document.getElementById('btnPauseMusic')?.addEventListener('click', handleMusicToggle);
 
   document.getElementById('btnTogglePause')?.addEventListener('click', (e) => {
     e.currentTarget?.blur?.();
@@ -1149,16 +1537,17 @@
     openStartModal();
   });
   document.getElementById('btnPauseResume')?.addEventListener('click', window.resumeFromPause);
-  document.getElementById('btnPauseNotebook')?.addEventListener('click', window.openNotebookModal);
+  document.getElementById('btnPauseNotebook')?.addEventListener('click', () => window.openNotebookModal());
   document.getElementById('btnPauseLevels')?.addEventListener('click', openStartModal);
   document.getElementById('btnPauseRestart')?.addEventListener('click', () => window.startWorldFromModal(state.world.id));
 
   document.getElementById('btnNextLevel')?.addEventListener('click', window.advanceAfterVictory);
+  document.getElementById('btnVictoryReplay')?.addEventListener('click', () => window.startWorldFromModal(state.world.id));
   document.getElementById('btnVictoryLevels')?.addEventListener('click', openStartModal);
 
-  // Initialize Controls, Start Cards & KaTeX
   window.initQuestControls(() => state);
   window.MathKaTeX?.scanPage?.(document);
+  syncAudioButtonsUI();
   renderWorldCards();
 
   function tick(ts) {
