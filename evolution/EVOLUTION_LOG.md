@@ -3,6 +3,28 @@
 
 ---
 
+### [Cycle 006] 2026-12-01 19:22 UTC | Milestone: Repository Sync, Cleanup & Quality Gate Hardening
+* **Phase**: Phase Omega (Hardening, Cleanup & Organization)
+* **Target**: Platform Hub (`js/hub.js`), `evolution/`, `README.md`, `games/sequence-strider/`, `games/math-battle/`
+* **Changes Delivered**:
+  - Synchronized `evolution/STATE.json`, `evolution/SPRINT.md`, and root `README.md` with all 7 live games in `games.json`.
+  - Fixed Hub quick-tag search bug in `js/hub.js` by normalizing `searchQuery` and indexing `badge`, `id`, and `slug` (restoring `×3` tag matching for `exponential-duel`).
+  - Added missing `games/sequence-strider/README.md` and removed legacy unreferenced `games/math-battle/standalone.html`.
+  - Upgraded `evolution/scripts/verify.sh` to verify relative ES module imports, local HTML `<script>`/`<link>` asset existence, hub back-links, per-game `README.md`, and `STATE.json` ↔ `games.json` parity.
+* **Verification**: `verify.sh` passed 100% green across all 7 games and 50 JS modules.
+
+---
+
+### [Cycle 005] 2026-11-27 to 2026-11-28 | Milestone: 7-Game 2BAC PC Expansion & KaTeX Standardization
+* **Phase**: Phase Alpha + Omega (Game Wave & KaTeX/DualSense Polish)
+* **Target**: `exponential-duel`, `suites-adventure`, `functions-prism-quest`, `ln-e-integral-quest`
+* **Changes Delivered**:
+  - Added `exponential-duel` (v2.0.0), `suites-adventure` (v1.0.0), and `functions-prism-quest` (v1.0.0).
+  - Upgraded `ln-e-integral-quest` to v2.0.0 with Euler Dash, moving platforms, sky rings, and interactive curve lab.
+  - Standardized local KaTeX typesetting (`shared/vendor/katex`, `shared/katex-kit.js`) and DualSense Pause Menu navigation across the suite.
+
+---
+
 ### [Cycle 004] 2026-11-14 05:00 UTC | Milestone: Game 3 - Complex Plane Duel (Argand Orbit Survivor)
 * **Phase**: Phase Alpha (Creation & Mathematical Game Construction)
 * **Target**: `games/complex-plane-duel/` & Platform Hub

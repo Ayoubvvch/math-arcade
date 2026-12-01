@@ -1,6 +1,6 @@
 {
   "project": "Math Arcade",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "repository": "https://github.com/Ayoubvvch/math-arcade",
   "deployment": "https://ayoubvvch.github.io/math-arcade/",
   "owner": "Ayoub (eulerx0)",
@@ -11,10 +11,10 @@
     "eveningPhase": "17:00 UTC - Phase Omega (Hardening, 60fps Tuning & Audio Polish)"
   },
   "metrics": {
-    "totalCyclesCompleted": 4,
-    "lastCycleTimestamp": "2026-11-14T05:00:00Z",
-    "lastCyclePhase": "Phase Alpha: Complex Plane Duel Launch & 5-Game Milestone",
-    "totalGamesLive": 4,
+    "totalCyclesCompleted": 6,
+    "lastCycleTimestamp": "2026-12-01T19:22:00Z",
+    "lastCyclePhase": "Phase Omega: Repository Sync, Quality Gate Hardening & Hub Search Fix",
+    "totalGamesLive": 7,
     "verificationStatus": "PASSED_100_PERCENT"
   },
   "liveGames": [
@@ -39,7 +39,7 @@
       "slug": "ln-e-integral-quest",
       "title": "مغامرة ln و e والتكامل ∫",
       "category": "Calculus & Analysis",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "status": "STABLE_PS5_OPTIMIZED"
     },
     {
@@ -49,17 +49,41 @@
       "category": "Calculus & Analysis",
       "version": "1.0.0",
       "status": "STABLE_PS5_OPTIMIZED"
+    },
+    {
+      "id": "exponential-duel",
+      "slug": "exponential-duel",
+      "title": "Exponential Duel — Math vs Math",
+      "category": "Suites",
+      "version": "2.0.0",
+      "status": "STABLE_PS5_OPTIMIZED"
+    },
+    {
+      "id": "suites-adventure",
+      "slug": "suites-adventure",
+      "title": "مغامرة المتتاليات العددية (uₙ)",
+      "category": "Suites",
+      "version": "1.0.0",
+      "status": "STABLE_PS5_OPTIMIZED"
+    },
+    {
+      "id": "functions-prism-quest",
+      "slug": "functions-prism-quest",
+      "title": "موشور دراسة الدوال f(x) — اتصال واشتقاق",
+      "category": "Calculus & Analysis",
+      "version": "1.0.0",
+      "status": "STABLE_PS5_OPTIMIZED"
     }
   ],
   "currentSprint": {
-    "id": "SPRINT_01",
-    "name": "PS5 Era Genesis & High-Octane Mathematical Game Design",
-    "creativeCharter": "Total Creative Sovereignty (Fun & Thrill First: Roguelites, Horror, Platformers, Shooters with True Math Core)",
-    "startDate": "2026-11-14",
-    "endDate": "2026-11-20",
-    "activeTargetGame": "sequence-strider",
-    "gameplayConcept": "High-Octane Calculus Showdown & 2BAC Suites Cyber Platformer",
-    "nextPlannedExperiment": "integral-area-slicer (Riemann Sums Area Slicer)",
-    "qualityFocus": "100% PlayStation DualSense Support, 60-120 FPS GPU Composited Layers, Web Audio Haptics"
+    "id": "SPRINT_02",
+    "name": "2BAC PC Mastery Suite & Platform Hardening",
+    "creativeCharter": "Total Creative Sovereignty (Fun & Thrill First: Platformers, Physics Duels, Simulators with True 2BAC Math Core)",
+    "startDate": "2026-11-27",
+    "endDate": "2026-12-07",
+    "activeTargetGame": "platform-wide",
+    "gameplayConcept": "7-Game Live 2BAC PC Arcade (Suites, Analysis, ln/e, Integrals, Orthonormal (O;i,j) World)",
+    "nextPlannedExperiment": "Owner-directed next feature / new game (awaiting Owner specification)",
+    "qualityFocus": "KaTeX Bidi Consistency, DualSense Controls, Automated Integrity Verification"
   }
 }

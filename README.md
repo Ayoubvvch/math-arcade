@@ -37,11 +37,15 @@ math-arcade/
 │   ├── retro-audio.js            # Zero-asset Web Audio API pure synthesizer
 │   └── katex-kit.js              # Mixed Arabic RTL + KaTeX inline formula renderer
 ├── games/                        # Dedicated directory for self-contained games
-│   ├── math-battle/              # Calculus marble duel simulator
-│   ├── sequence-strider/         # Numerical sequences 2BAC action platformer
+│   ├── math-battle/              # Calculus marble duel simulator (d/dx)
+│   ├── sequence-strider/         # Numerical sequences 2BAC cyber action platformer
 │   ├── ln-e-integral-quest/      # ln(x), e^x & integral platforming adventure
 │   ├── stickman-cartesian-game/  # Living (O; i, j) Cartesian world, slope surfing & calculus trials
+│   ├── exponential-duel/         # Math vs Math exponential vs linear physics duel
+│   ├── suites-adventure/         # 2BAC PC Suites Numériques (39–50) Mario-style quest
+│   ├── functions-prism-quest/    # Étude des fonctions (1–38) 7-color prism platformer
 │   └── README.md                 # Game development standard specification
+├── evolution/                    # Autonomous state, roadmap, sprint & verify.sh quality gate
 └── .github/workflows/
     └── pages.yml                 # Automated GitHub Pages CI/CD deployment
 ```

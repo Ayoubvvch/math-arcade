@@ -449,7 +449,7 @@ class ArcadeConsoleHub {
     document.querySelectorAll('.quick-tag-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         sound.playNavTick();
-        const q = btn.getAttribute('data-query') || '';
+        const q = (btn.getAttribute('data-query') || '').toLowerCase().trim();
         this.searchQuery = q;
         if (this.searchInput) this.searchInput.value = q;
         this.applyFilters();
@@ -864,21 +864,26 @@ class ArcadeConsoleHub {
   }
 
   applyFilters() {
+    const query = (this.searchQuery || '').toLowerCase().trim();
     this.filteredGames = this.games.filter((game) => {
       const matchCat = this.activeCategory === 'All' || game.category === this.activeCategory;
       if (!matchCat) return false;
-      if (!this.searchQuery) return true;
+      if (!query) return true;
 
       const haystack = [
+        game.id,
+        game.slug,
         game.title,
         game.description,
         game.category,
+        game.badge,
         ...(game.mathConcepts || []),
       ]
+        .filter(Boolean)
         .join(' ')
         .toLowerCase();
 
-      return haystack.includes(this.searchQuery);
+      return haystack.includes(query);
     });
 
     if (this.selectedIndex >= this.filteredGames.length) {
