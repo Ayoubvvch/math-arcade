@@ -72,7 +72,7 @@
         <span>📖 الدروس</span>
       </button>
 
-      <button type="button" class="arcade-btn tool-btn" id="btnLevelMenu" title="اختيار المستوى">
+      <button type="button" class="arcade-btn tool-btn" id="btnLevelMenu" title="مسار المراحل والتقدم المحفوظ">
         <span>🗺️ المراحل</span>
       </button>
 
@@ -143,6 +143,11 @@
         </p>
       </div>
 
+      <div class="progress-summary-bar" id="progressSummaryBar">
+        <span>💾</span>
+        <span id="progressSummaryText">التقدم المحفوظ تلقائياً: 0 / 4 مراحل مكتملة • المستوى المفتوح حالياً: 1</span>
+      </div>
+
       <div class="world-grid" id="worldGrid"></div>
 
       <div class="quick-how-row">
@@ -159,6 +164,10 @@
 
         <button type="button" class="arcade-btn btn-secondary" id="btnOpenNotebookFromStart">
           <span>📖 دفتر الدروس والمختبر الحي</span>
+        </button>
+
+        <button type="button" class="arcade-btn btn-ghost hidden" id="btnResetProgress" title="مسح التقدم المحفوظ والبدء من المستوى 1">
+          <span>↺ تصفير التقدم</span>
         </button>
 
         <a href="../../index.html?from=game" class="arcade-btn btn-ghost">
@@ -310,7 +319,7 @@
         <button type="button" class="arcade-btn btn-primary pause-item" id="btnPauseResume">✕ استئناف اللعب [Esc]</button>
         <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseNotebook">📖 فتح دفتر الدروس والمختبر</button>
         <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseMusic">🎵 الموسيقى: مفعّلة</button>
-        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseLevels">🗺️ اختيار مستوى آخر (1–4)</button>
+        <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseLevels">🗺️ مسار المراحل والتقدم المحفوظ</button>
         <button type="button" class="arcade-btn btn-secondary pause-item" id="btnPauseRestart">🔄 إعادة هذا المستوى</button>
         <a href="../../index.html?from=game" class="arcade-btn btn-ghost pause-item">◀ العودة إلى Math Arcade Hub</a>
       </div>

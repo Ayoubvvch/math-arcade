@@ -16,18 +16,143 @@
   let hudCache = {};
   let toastTimer = 0;
 
+  function totalWorldsCount() {
+    return (window.QUEST_WORLDS || []).length || 4;
+  }
+
+  function computeUnlockedUpTo(p) {
+    const total = totalWorldsCount();
+    let maxSeq = 1;
+    for (let i = 1; i < total; i++) {
+      if (p && p.completed && p.completed[i]) maxSeq = i + 1;
+      else break;
+    }
+    return Math.max(1, Math.min(total, maxSeq));
+  }
+
+  function defaultWorldIdForProgress(p) {
+    const total = totalWorldsCount();
+    const unlocked = computeUnlockedUpTo(p);
+    if (p && p.inLevel && p.inLevel.worldId >= 1 && p.inLevel.worldId <= unlocked) {
+      return p.inLevel.worldId;
+    }
+    if (p && p.currentWorldId >= 1 && p.currentWorldId <= unlocked && !p.completed[p.currentWorldId]) {
+      return p.currentWorldId;
+    }
+    // First uncompleted unlocked world
+    for (let i = 1; i <= unlocked; i++) {
+      if (!p.completed[i]) return i;
+    }
+    return Math.min(total, unlocked);
+  }
+
+  function normalizeProgress(rawObj) {
+    const base = {
+      completed: {},
+      unlockedUpTo: 1,
+      currentWorldId: 1,
+      inLevel: null
+    };
+    if (rawObj && typeof rawObj === 'object') {
+      if (rawObj.completed && typeof rawObj.completed === 'object') {
+        base.completed = rawObj.completed;
+      }
+      if (typeof rawObj.currentWorldId === 'number') {
+        base.currentWorldId = rawObj.currentWorldId;
+      }
+      if (rawObj.inLevel && typeof rawObj.inLevel === 'object' && typeof rawObj.inLevel.worldId === 'number') {
+        base.inLevel = rawObj.inLevel;
+      }
+    }
+    base.unlockedUpTo = computeUnlockedUpTo(base);
+    if (base.inLevel && base.inLevel.worldId > base.unlockedUpTo) {
+      base.inLevel = null;
+    }
+    base.currentWorldId = defaultWorldIdForProgress(base);
+    return base;
+  }
+
   function loadProgress() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) return normalizeProgress(JSON.parse(raw));
     } catch (e) {}
-    return { completed: {} };
+    return normalizeProgress(null);
   }
 
   function saveProgress() {
     try {
+      progress.unlockedUpTo = computeUnlockedUpTo(progress);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
     } catch (e) {}
+  }
+
+  function isWorldUnlocked(worldId) {
+    const unlocked = computeUnlockedUpTo(progress);
+    return worldId >= 1 && worldId <= unlocked;
+  }
+  window.isWorldUnlocked = isWorldUnlocked;
+
+  function saveInLevelSnapshot() {
+    if (!state || state.mode !== 'play') return;
+    const wId = state.world.id;
+    progress.currentWorldId = wId;
+    progress.inLevel = {
+      worldId: wId,
+      respawnX: state.hero.respawnX,
+      respawnY: state.hero.respawnY,
+      hasWings: !!state.hero.hasWings,
+      openedBlockIds: state.questionBlocks.filter(q => q.opened).map(q => q.id),
+      solvedPuzzleIds: state.puzzles.filter(p => p.solved).map(p => p.id),
+      gateSolved: !!state.gateSolved,
+      collectedCoinIdxs: state.coins.map((c, idx) => (c.collected ? idx : -1)).filter(i => i >= 0),
+      litPillarIds: state.areaPillars.filter(p => p.lit).map(p => p.id),
+      collectedWingIds: state.wings.filter(w => w.collected).map(w => w.id),
+      collectedRingIds: state.rings.filter(r => r.collected).map(r => r.id),
+      activatedCheckpointIds: state.checkpoints.filter(cp => cp.activated).map(cp => cp.id),
+      areaBonusGiven: !!state.areaBonusGiven,
+      score: state.score,
+      playTime: state.playTime
+    };
+    saveProgress();
+  }
+
+  function applyInLevelSnapshot(st, snap) {
+    if (!snap || snap.worldId !== st.world.id) return false;
+    const openedSet = new Set(snap.openedBlockIds || []);
+    const solvedSet = new Set(snap.solvedPuzzleIds || []);
+    const coinSet = new Set(snap.collectedCoinIdxs || []);
+    const pillarSet = new Set(snap.litPillarIds || []);
+    const wingSet = new Set(snap.collectedWingIds || []);
+    const ringSet = new Set(snap.collectedRingIds || []);
+    const cpSet = new Set(snap.activatedCheckpointIds || []);
+
+    st.questionBlocks.forEach(q => { if (openedSet.has(q.id)) q.opened = true; });
+    st.puzzles.forEach(pz => {
+      if (solvedSet.has(pz.id)) {
+        pz.solved = true;
+        pz.options.forEach(o => { if (o.correct) o.solved = true; });
+      }
+    });
+    st.coins.forEach((c, idx) => { if (coinSet.has(idx)) c.collected = true; });
+    st.areaPillars.forEach(p => { if (pillarSet.has(p.id)) { p.lit = true; p.fillAnim = 1; } });
+    st.wings.forEach(w => { if (wingSet.has(w.id)) w.collected = true; });
+    st.rings.forEach(r => { if (ringSet.has(r.id)) r.collected = true; });
+    st.checkpoints.forEach(cp => { if (cpSet.has(cp.id)) cp.activated = true; });
+
+    st.gateSolved = !!snap.gateSolved;
+    st.doorAutoPrompted = !!snap.gateSolved;
+    st.areaBonusGiven = !!snap.areaBonusGiven;
+    st.score = Math.max(0, Number(snap.score) || 0);
+    st.playTime = Math.max(0, Number(snap.playTime) || 0);
+    st.hero.hasWings = !!snap.hasWings;
+    if (typeof snap.respawnX === 'number' && typeof snap.respawnY === 'number') {
+      st.hero.respawnX = snap.respawnX;
+      st.hero.respawnY = snap.respawnY;
+      st.hero.x = snap.respawnX;
+      st.hero.y = snap.respawnY - 24;
+    }
+    return true;
   }
 
   function formatTime(sec) {
@@ -132,7 +257,7 @@
     };
   }
 
-  state = cloneWorldState(1);
+  state = cloneWorldState(progress.currentWorldId || 1);
 
   // =========================================================================
   // TOASTS & MIXED MATH HELPER
@@ -200,33 +325,74 @@
   }
 
   // =========================================================================
-  // START / WORLD SELECT MODAL
+  // START & PROGRESSION MODAL (SEQUENTIAL LOCK 1 -> 2 -> 3 -> 4)
   // =========================================================================
   function renderWorldCards() {
     const grid = document.getElementById('worldGrid');
     if (!grid) return;
     grid.innerHTML = '';
 
+    const unlockedUpTo = computeUnlockedUpTo(progress);
+    const total = totalWorldsCount();
+    const completedCount = Object.keys(progress.completed || {}).filter(id => Number(id) >= 1 && Number(id) <= total).length;
+
+    if (!isWorldUnlocked(state.selectedWorldId)) {
+      state.selectedWorldId = defaultWorldIdForProgress(progress);
+    }
+
+    const summaryEl = document.getElementById('progressSummaryText');
+    if (summaryEl) {
+      summaryEl.textContent = `التقدم المحفوظ تلقائياً: ${completedCount} / ${total} مراحل مكتملة • المستوى المفتوح حالياً: ${unlockedUpTo}`;
+    }
+
+    const resetBtn = document.getElementById('btnResetProgress');
+    if (resetBtn) {
+      const hasAnyProgress = completedCount > 0 || !!progress.inLevel;
+      resetBtn.classList.toggle('hidden', !hasAnyProgress);
+    }
+
     window.QUEST_WORLDS.forEach(w => {
       const rec = progress.completed[w.id];
+      const unlocked = isWorldUnlocked(w.id);
+      const isResume = progress.inLevel && progress.inLevel.worldId === w.id && !rec;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `world-card ${w.id === state.selectedWorldId ? 'selected' : ''}`;
-      const starsStr = rec ? '⭐'.repeat(rec.stars) : 'جديد';
-      const metaText = rec
-        ? `مكتمل (${starsStr}) • 🪙 ${rec.coins || 0} • ⏱ ${formatTime(rec.bestTime || 0)}`
-        : 'جاهز للاستكشاف من الصفر';
+      btn.disabled = !unlocked;
+      btn.dataset.worldId = String(w.id);
+      btn.className = `world-card ${w.id === state.selectedWorldId ? 'selected' : ''} ${unlocked ? '' : 'locked'} ${rec ? 'completed' : ''}`;
+
+      let badgeText = unlocked ? w.badge : '🔒 مغلق';
+      let metaText = '';
+      if (!unlocked) {
+        metaText = `🔒 أكمل المستوى ${w.id - 1} أولاً لفتح هذا المستوى`;
+      } else if (rec) {
+        const starsStr = '⭐'.repeat(rec.stars);
+        metaText = `✓ مكتمل (${starsStr}) • 🪙 ${rec.coins || 0} • ⏱ ${formatTime(rec.bestTime || 0)}`;
+        badgeText = '✓ مفتوح';
+      } else if (isResume) {
+        metaText = '💾 تقدم محفوظ داخل المرحلة — اضغط للمتابعة';
+        badgeText = '▶ متابعة';
+      } else {
+        metaText = w.id === 1 ? '▶ ابدأ رحلتك من هنا!' : '🔓 تم فتح هذا المستوى — جاهز للعب';
+        badgeText = '▶ متاح';
+      }
+
       btn.innerHTML = `
         <div class="world-card-top">
           <span class="world-card-title"></span>
-          <span class="world-card-badge">${w.badge}</span>
+          <span class="world-card-badge">${badgeText}</span>
         </div>
         <div class="world-card-desc"></div>
         <div class="world-card-meta">${metaText}</div>
       `;
-      setMixed(btn.querySelector('.world-card-title'), w.title);
-      setMixed(btn.querySelector('.world-card-desc'), w.desc);
+      setMixed(btn.querySelector('.world-card-title'), unlocked ? w.title : `🔒 ${w.title}`);
+      setMixed(btn.querySelector('.world-card-desc'), unlocked ? w.desc : 'مرحلة مقفلة — أنهِ المرحلة السابقة لإزالة القفل والانتقال إليها بالترتيب.');
       btn.addEventListener('click', () => {
+        if (!isWorldUnlocked(w.id)) {
+          window.QuestAudio?.playWrong?.();
+          showToast(`🔒 المستوى ${w.id} مغلق! أكمل المستوى ${w.id - 1} أولاً.`, true, 3.0);
+          return;
+        }
         window.QuestAudio?.playUiTick?.();
         if (state.selectedWorldId === w.id) {
           window.startWorldFromModal(w.id);
@@ -234,42 +400,87 @@
           window.selectStartWorld(w.id);
         }
       });
-      btn.addEventListener('dblclick', () => {
-        window.startWorldFromModal(w.id);
-      });
       grid.appendChild(btn);
     });
 
     const lbl = document.getElementById('btnStartLabel');
     if (lbl) {
-      const sel = window.QUEST_WORLDS.find(w => w.id === state.selectedWorldId);
-      setMixed(lbl, `ابدأ ${sel ? sel.shortTitle : 'المستوى $1$'}`);
+      const sel = window.QUEST_WORLDS.find(w => w.id === state.selectedWorldId) || window.QUEST_WORLDS[0];
+      const hasSnap = progress.inLevel && progress.inLevel.worldId === sel.id;
+      const done = !!progress.completed[sel.id];
+      if (hasSnap) {
+        setMixed(lbl, `متابعة المستوى $${sel.id}$: ${sel.shortTitle}`);
+      } else if (done) {
+        setMixed(lbl, `إعادة المستوى $${sel.id}$: ${sel.shortTitle}`);
+      } else {
+        setMixed(lbl, `ابدأ المستوى $${sel.id}$: ${sel.shortTitle}`);
+      }
     }
   }
 
   window.selectStartWorld = function(id) {
-    state.selectedWorldId = Math.max(1, Math.min(4, id));
+    const unlockedUpTo = computeUnlockedUpTo(progress);
+    const clamped = Math.max(1, Math.min(unlockedUpTo, id));
+    state.selectedWorldId = clamped;
     renderWorldCards();
   };
 
-  window.startWorldFromModal = function(worldId) {
+  window.startWorldFromModal = function(worldId, forceFresh = false) {
+    const requestedId = Number(worldId || state.selectedWorldId || defaultWorldIdForProgress(progress));
+    const targetId = isWorldUnlocked(requestedId) ? requestedId : defaultWorldIdForProgress(progress);
+    if (!isWorldUnlocked(requestedId)) {
+      window.QuestAudio?.playWrong?.();
+      showToast(`🔒 المستوى ${requestedId} مغلق! أكمل المستوى ${requestedId - 1} أولاً.`, true, 3.2);
+      renderWorldCards();
+      return;
+    }
+
     window.QuestAudio?.init?.();
     window.QuestAudio?.setDucked?.(false);
     window.QuestAudio?.playUiTick?.();
     document.activeElement?.blur?.();
-    const keepId = worldId || state.selectedWorldId || 1;
-    state = cloneWorldState(keepId);
+
+    const shouldRestore = !forceFresh && progress.inLevel && progress.inLevel.worldId === targetId;
+    if (forceFresh && progress.inLevel && progress.inLevel.worldId === targetId) {
+      progress.inLevel = null;
+    }
+
+    progress.currentWorldId = targetId;
+    saveProgress();
+
+    state = cloneWorldState(targetId);
+    let restored = false;
+    if (shouldRestore) {
+      restored = applyInLevelSnapshot(state, progress.inLevel);
+    }
     state.mode = 'play';
     hudCache = {};
     hideAllModals();
     window.lockQuestInput(220);
-    showToast(`أهلاً بك في ${state.world.shortTitle}! اضرب مكعبات ? لتتعلم من الصفر ✨`, false, 4.5);
+
+    if (restored) {
+      showToast(`💾 تم استرجاع تقدمك في ${state.world.shortTitle} من آخر نقطة حفظ!`, false, 4.2);
+    } else {
+      showToast(`أهلاً بك في ${state.world.shortTitle}! اضرب مكعبات ? لتتعلم من الصفر ✨`, false, 4.5);
+    }
+  };
+
+  window.resetQuestProgress = function() {
+    if (!window.confirm('هل تريد فعلاً مسح التقدم المحفوظ والبدء من المستوى 1 من جديد؟')) return;
+    progress = normalizeProgress(null);
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    state = cloneWorldState(1);
+    state.mode = 'start';
+    state.selectedWorldId = 1;
+    hudCache = {};
+    renderWorldCards();
+    showToast('🔄 تم تصفير التقدم المحفوظ. ستبدأ الآن من المستوى 1!', false, 3.2);
   };
 
   function openStartModal() {
     hideAllModals();
     state.mode = 'start';
-    state.selectedWorldId = state.world.id;
+    state.selectedWorldId = isWorldUnlocked(state.world.id) ? state.world.id : defaultWorldIdForProgress(progress);
     window.QuestAudio?.setDucked?.(true);
     renderWorldCards();
     document.getElementById('startModal')?.classList.remove('hidden');
@@ -541,6 +752,7 @@
           state.score += 450;
           window.QuestAudio?.playGateUnlock?.();
           window.closeGateModal();
+          saveInLevelSnapshot();
           spawnParticles(state.castleDoor.x, state.castleDoor.y - 40, 34, '#34d399', 260);
           showToast('🎉 فُتحت بوابة القلعة! تقدم الآن للمس راية النجاح 🚩!', false, 4.5);
         }
@@ -622,6 +834,12 @@
       bestScore: Math.max(state.score, prev ? prev.bestScore || 0 : 0),
       bestTime: prev && prev.bestTime ? Math.min(state.playTime, prev.bestTime) : state.playTime
     };
+    const nextWorldId = state.world.id < totalWorldsCount() ? state.world.id + 1 : state.world.id;
+    progress.unlockedUpTo = computeUnlockedUpTo(progress);
+    progress.currentWorldId = Math.min(progress.unlockedUpTo, nextWorldId);
+    if (progress.inLevel && progress.inLevel.worldId === state.world.id) {
+      progress.inLevel = null;
+    }
     saveProgress();
 
     document.getElementById('victoryStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
@@ -676,8 +894,8 @@
   }
 
   window.advanceAfterVictory = function() {
-    const nextId = state.world.id < 4 ? state.world.id + 1 : 1;
-    window.startWorldFromModal(nextId);
+    const nextId = state.world.id < totalWorldsCount() ? state.world.id + 1 : 1;
+    window.startWorldFromModal(nextId, true);
   };
 
   function hideAllModals() {
@@ -722,6 +940,7 @@
       state.score += 150;
       state.coinPops.push({ x: qb.x + 22, y: qb.y - 10, vy: -270, life: 0.55 });
       addFloatText(qb.x + 22, qb.y - 16, '+150 درس جديد!', '#fde047');
+      saveInLevelSnapshot();
     }
     openLessonModal(qb.lessonId);
   }
@@ -741,6 +960,7 @@
         spawnParticles(target.x + target.w / 2, target.y + 15, 28, '#34d399', 240);
       }
       addFloatText(opt.x + (pz.kind === 'blocks' ? 39 : 0), opt.y - 45, '✓ أحسنت! +250', '#34d399');
+      saveInLevelSnapshot();
       showToast(pz.successMsg, false, 4.5);
     } else {
       opt.triedWrong = true;
@@ -1275,6 +1495,7 @@
         cp.activated = true;
         h.respawnX = cp.x;
         h.respawnY = cp.y - 30;
+        saveInLevelSnapshot();
         window.QuestAudio?.playCheckpoint?.();
         addFloatText(cp.x, cp.y - 58, '✓ نقطة حفظ', '#34d399');
         spawnParticles(cp.x, cp.y - 36, 14, '#34d399', 150);
@@ -1465,6 +1686,7 @@
   // WIRE UI BUTTONS
   // =========================================================================
   document.getElementById('btnStartAdventure')?.addEventListener('click', () => window.startWorldFromModal(state.selectedWorldId));
+  document.getElementById('btnResetProgress')?.addEventListener('click', window.resetQuestProgress);
   document.getElementById('btnOpenNotebookFromStart')?.addEventListener('click', () => window.openNotebookModal());
   document.getElementById('btnOpenNotebook')?.addEventListener('click', () => window.openNotebookModal());
   document.getElementById('btnCloseNotebook')?.addEventListener('click', window.closeNotebookModal);
@@ -1539,10 +1761,10 @@
   document.getElementById('btnPauseResume')?.addEventListener('click', window.resumeFromPause);
   document.getElementById('btnPauseNotebook')?.addEventListener('click', () => window.openNotebookModal());
   document.getElementById('btnPauseLevels')?.addEventListener('click', openStartModal);
-  document.getElementById('btnPauseRestart')?.addEventListener('click', () => window.startWorldFromModal(state.world.id));
+  document.getElementById('btnPauseRestart')?.addEventListener('click', () => window.startWorldFromModal(state.world.id, true));
 
   document.getElementById('btnNextLevel')?.addEventListener('click', window.advanceAfterVictory);
-  document.getElementById('btnVictoryReplay')?.addEventListener('click', () => window.startWorldFromModal(state.world.id));
+  document.getElementById('btnVictoryReplay')?.addEventListener('click', () => window.startWorldFromModal(state.world.id, true));
   document.getElementById('btnVictoryLevels')?.addEventListener('click', openStartModal);
 
   window.initQuestControls(() => state);

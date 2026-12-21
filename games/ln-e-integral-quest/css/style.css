@@ -613,6 +613,19 @@ body {
   vertical-align: middle;
 }
 
+.progress-summary-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border-radius: 11px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
 .world-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -632,10 +645,10 @@ body {
   cursor: pointer;
   color: inherit;
   font-family: inherit;
-  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease;
 }
 
-.world-card:hover {
+.world-card:hover:not(:disabled) {
   transform: translateY(-2px);
   border-color: var(--sky);
 }
@@ -644,6 +657,29 @@ body {
   border-color: var(--gold);
   background: rgba(30, 58, 95, 0.95);
   box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.28);
+}
+
+.world-card.completed:not(.selected) {
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(6, 78, 59, 0.24);
+}
+
+.world-card.locked,
+.world-card:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  background: rgba(10, 18, 32, 0.72);
+  border-color: rgba(100, 116, 139, 0.28);
+  filter: grayscale(0.45);
+}
+
+.world-card.locked .world-card-badge {
+  color: #cbd5e1;
+  background: rgba(100, 116, 139, 0.25);
+}
+
+.world-card.locked .world-card-meta {
+  color: #94a3b8;
 }
 
 .world-card-top {

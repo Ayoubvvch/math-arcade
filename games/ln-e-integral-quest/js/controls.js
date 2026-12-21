@@ -131,17 +131,19 @@ window.initQuestControls = function(getGame) {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         e.preventDefault();
         const next = g.selectedWorldId % 2 === 1 ? g.selectedWorldId + 1 : g.selectedWorldId;
-        window.selectStartWorld(next);
+        if (!window.isWorldUnlocked || window.isWorldUnlocked(next)) window.selectStartWorld(next);
       } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
         e.preventDefault();
         const next = g.selectedWorldId % 2 === 0 ? g.selectedWorldId - 1 : g.selectedWorldId;
-        window.selectStartWorld(next);
+        if (!window.isWorldUnlocked || window.isWorldUnlocked(next)) window.selectStartWorld(next);
       } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
         e.preventDefault();
-        window.selectStartWorld(Math.min(4, g.selectedWorldId + 2));
+        const next = Math.min(4, g.selectedWorldId + 2);
+        if (!window.isWorldUnlocked || window.isWorldUnlocked(next)) window.selectStartWorld(next);
       } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
         e.preventDefault();
-        window.selectStartWorld(Math.max(1, g.selectedWorldId - 2));
+        const next = Math.max(1, g.selectedWorldId - 2);
+        if (!window.isWorldUnlocked || window.isWorldUnlocked(next)) window.selectStartWorld(next);
       } else if (e.code === 'Enter' || e.code === 'Space') {
         e.preventDefault();
         window.startWorldFromModal(g.selectedWorldId);
@@ -272,7 +274,7 @@ window.initQuestControls = function(getGame) {
         window.openNotebookModal();
       } else if (e.code === 'KeyR' && !isRepeat) {
         e.preventDefault();
-        window.startWorldFromModal(g.world.id);
+        window.startWorldFromModal(g.world.id, true);
       }
     }
   });
@@ -417,11 +419,19 @@ window.pollQuestInputs = function(g) {
     }
 
     if (g.mode === 'start') {
-      if (navDir === 'left') window.selectStartWorld(g.selectedWorldId % 2 === 1 ? g.selectedWorldId + 1 : g.selectedWorldId);
-      else if (navDir === 'right') window.selectStartWorld(g.selectedWorldId % 2 === 0 ? g.selectedWorldId - 1 : g.selectedWorldId);
-      else if (navDir === 'down') window.selectStartWorld(Math.min(4, g.selectedWorldId + 2));
-      else if (navDir === 'up') window.selectStartWorld(Math.max(1, g.selectedWorldId - 2));
-      else if (eCross) window.startWorldFromModal(g.selectedWorldId);
+      if (navDir === 'left') {
+        const next = g.selectedWorldId % 2 === 1 ? g.selectedWorldId + 1 : g.selectedWorldId;
+        if (!window.isWorldUnlocked || window.isWorldUnlocked(next)) window.selectStartWorld(next);
+      } else if (navDir === 'right') {
+        const next = g.selectedWorldId % 2 === 0 ? g.selectedWorldId - 1 : g.selectedWorldId;
+        if (!window.isWorldUnlocked || window.isWorldUnlocked(next)) window.selectStartWorld(next);
+      } else if (navDir === 'down') {
+        const next = Math.min(4, g.selectedWorldId + 2);
+        if (!window.isWorldUnlocked || window.isWorldUnlocked(next)) window.selectStartWorld(next);
+      } else if (navDir === 'up') {
+        const next = Math.max(1, g.selectedWorldId - 2);
+        if (!window.isWorldUnlocked || window.isWorldUnlocked(next)) window.selectStartWorld(next);
+      } else if (eCross) window.startWorldFromModal(g.selectedWorldId);
       else if (eTri) window.openNotebookModal();
     } else if (g.mode === 'lesson') {
       if (eCross || eCircle) window.closeLessonModal();

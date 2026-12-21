@@ -1,54 +1,87 @@
 /**
- * Zero-Asset Mario-Inspired Web Audio Synthesizer & Procedural Chiptune BGM
+ * Web Audio SFX Synthesizer + Permanent Streaming BGM Track
  * Supports independent Mute (M) and Music (B) toggles + automatic modal ducking.
  */
 
 (function() {
+  const BGM_URL = 'https://archive.org/download/maretu-fpd-ff7-botsu-8-best-part-looped-extended-4-20261221213624-bcf2/%5BMARETU%5D%20-%20fpd%20ff7%20botsu%208%20_%20%5BBest%20Part%20Looped%20%2B%20Extended%5D%20%28480p%29_%F0%9F%91%A4%20EnderZaia%20%E2%98%85.mp4';
+  const NORMAL_BGM_VOL = 0.42;
+  const DUCKED_BGM_VOL = 0.14;
+
   let ctx = null;
   let muted = false;
   let musicEnabled = true;
   let ducked = false;
-  let bgmTimer = null;
-  let bgmStep = 0;
-  let musicGain = null;
+  let unlocked = false;
+  let bgmEl = null;
+  let bgmFadeTimer = null;
+  let bgmTargetVol = NORMAL_BGM_VOL;
+  let bgmFailed = false;
   let sfxGain = null;
 
-  // Cheerful Mario-inspired C-major / Mixolydian 32-step loop (MIDI note numbers)
-  const MELODY = [
-    76, 76, 0, 76, 0, 72, 76, 0,
-    79, 0, 0, 0, 67, 0, 0, 0,
-    72, 0, 0, 67, 0, 0, 64, 0,
-    69, 0, 71, 0, 70, 69, 0, 0,
-    67, 76, 79, 81, 0, 77, 79, 0,
-    76, 0, 72, 74, 71, 0, 0, 0,
-    72, 0, 0, 67, 0, 0, 64, 0,
-    69, 0, 71, 0, 74, 72, 0, 0
-  ];
+  function ensureBgmEl() {
+    if (bgmEl) return bgmEl;
+    try {
+      const el = document.createElement('audio');
+      el.src = BGM_URL;
+      el.loop = true;
+      el.preload = 'auto';
+      el.volume = ducked ? DUCKED_BGM_VOL : NORMAL_BGM_VOL;
+      el.muted = muted;
+      el.setAttribute('playsinline', '');
+      el.addEventListener('error', () => {
+        bgmFailed = true;
+      });
+      el.addEventListener('canplay', () => {
+        bgmFailed = false;
+      });
+      bgmEl = el;
+    } catch (e) {
+      bgmFailed = true;
+    }
+    return bgmEl;
+  }
 
-  const BASS = [
-    48, 0, 55, 0, 52, 0, 55, 0,
-    43, 0, 55, 0, 43, 0, 47, 0,
-    48, 0, 52, 0, 55, 0, 52, 0,
-    45, 0, 47, 0, 48, 50, 52, 0,
-    48, 0, 55, 0, 53, 0, 57, 0,
-    52, 0, 55, 0, 43, 47, 50, 55,
-    48, 0, 52, 0, 55, 0, 52, 0,
-    45, 0, 43, 0, 48, 0, 48, 0
-  ];
+  function stepBgmFade() {
+    if (!bgmEl) {
+      clearInterval(bgmFadeTimer);
+      bgmFadeTimer = null;
+      return;
+    }
+    const cur = bgmEl.volume;
+    const diff = bgmTargetVol - cur;
+    if (Math.abs(diff) <= 0.015) {
+      bgmEl.volume = Math.max(0, Math.min(1, bgmTargetVol));
+      clearInterval(bgmFadeTimer);
+      bgmFadeTimer = null;
+    } else {
+      bgmEl.volume = Math.max(0, Math.min(1, cur + diff * 0.25));
+    }
+  }
 
-  const ARP = [
-    60, 64, 67, 64, 60, 64, 67, 64,
-    59, 62, 67, 62, 59, 62, 67, 62,
-    60, 64, 67, 64, 60, 64, 67, 64,
-    57, 60, 64, 60, 59, 62, 67, 62,
-    60, 64, 67, 64, 60, 65, 69, 65,
-    60, 64, 67, 64, 59, 62, 67, 62,
-    60, 64, 67, 64, 60, 64, 67, 64,
-    57, 60, 64, 62, 60, 64, 67, 72
-  ];
+  function syncBgmState() {
+    const el = ensureBgmEl();
+    if (!el) return;
+    el.muted = muted;
+    bgmTargetVol = ducked ? DUCKED_BGM_VOL : NORMAL_BGM_VOL;
+    if (!bgmFadeTimer) {
+      bgmFadeTimer = setInterval(stepBgmFade, 45);
+    }
 
-  function midiToFreq(m) {
-    return 440 * Math.pow(2, (m - 69) / 12);
+    const shouldPlay = unlocked && musicEnabled && !muted && !document.hidden;
+    if (shouldPlay) {
+      if (el.paused) {
+        const p = el.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            // Browser blocked autoplay; retry on next gesture
+            unlocked = false;
+          });
+        }
+      }
+    } else if (!el.paused && (!musicEnabled || document.hidden || muted)) {
+      el.pause();
+    }
   }
 
   function ensureCtx() {
@@ -57,11 +90,8 @@
       if (AC) {
         try {
           ctx = new AC();
-          musicGain = ctx.createGain();
           sfxGain = ctx.createGain();
-          musicGain.gain.value = (muted || !musicEnabled) ? 0.0001 : (ducked ? 0.06 : 0.16);
           sfxGain.gain.value = muted ? 0.0001 : 0.85;
-          musicGain.connect(ctx.destination);
           sfxGain.connect(ctx.destination);
         } catch (e) {}
       }
@@ -73,48 +103,16 @@
   }
 
   function syncGains() {
-    if (!ctx) return;
-    const t = ctx.currentTime;
-    if (musicGain) {
-      const target = (muted || !musicEnabled) ? 0.0001 : (ducked ? 0.055 : 0.16);
-      musicGain.gain.setTargetAtTime(target, t, 0.04);
-    }
-    if (sfxGain) {
+    if (ctx && sfxGain) {
+      const t = ctx.currentTime;
       sfxGain.gain.setTargetAtTime(muted ? 0.0001 : 0.85, t, 0.02);
     }
+    syncBgmState();
   }
 
-  function bgmNote(freq, dur, type, vol) {
-    if (!ctx || ctx.state !== 'running' || muted || !musicEnabled || !musicGain) return;
-    const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(g);
-    g.connect(musicGain);
-    osc.start(t);
-    osc.stop(t + dur + 0.02);
-  }
-
-  function startBgmLoop() {
-    if (bgmTimer) return;
-    const stepMs = 135; // ~111 BPM 16th-ish playful pace
-    bgmTimer = setInterval(() => {
-      if (!ctx || ctx.state !== 'running' || muted || !musicEnabled) return;
-      const idx = bgmStep % MELODY.length;
-      const m = MELODY[idx];
-      const b = BASS[idx];
-      const a = ARP[idx];
-      if (m > 0) bgmNote(midiToFreq(m), 0.12, 'triangle', 0.22);
-      if (b > 0) bgmNote(midiToFreq(b), 0.16, 'sine', 0.25);
-      if (a > 0 && idx % 2 === 0) bgmNote(midiToFreq(a), 0.09, 'square', 0.045);
-      bgmStep = (bgmStep + 1) % MELODY.length;
-    }, stepMs);
-  }
+  document.addEventListener('visibilitychange', () => {
+    syncBgmState();
+  });
 
   function ok() {
     return !muted && ctx && ctx.state === 'running' && sfxGain;
@@ -162,9 +160,9 @@
 
   window.QuestAudio = {
     init() {
+      unlocked = true;
       ensureCtx();
       syncGains();
-      startBgmLoop();
     },
 
     setDucked(val) {
@@ -174,26 +172,28 @@
 
     toggleMute() {
       muted = !muted;
-      syncGains();
       if (!muted) {
+        unlocked = true;
         ensureCtx();
-        startBgmLoop();
       }
+      syncGains();
       return muted;
     },
 
     toggleMusic() {
       musicEnabled = !musicEnabled;
-      syncGains();
       if (musicEnabled && !muted) {
+        unlocked = true;
         ensureCtx();
-        startBgmLoop();
       }
+      syncGains();
       return musicEnabled;
     },
 
     isMuted() { return muted; },
     isMusicEnabled() { return musicEnabled; },
+    isBgmFailed() { return bgmFailed; },
+    getBgmUrl() { return BGM_URL; },
 
     playJump() {
       this.init();
