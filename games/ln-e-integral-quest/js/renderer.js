@@ -11,8 +11,11 @@ window.renderQuestFrame = function(ctx, viewW, viewH, state) {
   const shakeX = state.shake > 0.2 ? (Math.random() - 0.5) * state.shake : 0;
   const shakeY = state.shake > 0.2 ? (Math.random() - 0.5) * state.shake : 0;
 
-  const camX = Math.max(0, Math.min(world.width - viewW, hero.x - viewW * 0.42)) + shakeX;
-  const camY = Math.max(0, Math.min(world.height - viewH, hero.y - viewH * 0.55)) + shakeY;
+  const safeHeroX = Number.isFinite(hero.x) ? hero.x : world.spawn.x;
+  const safeHeroY = Number.isFinite(hero.y) ? hero.y : world.spawn.y;
+
+  const camX = Math.max(0, Math.min(world.width - viewW, safeHeroX - viewW * 0.42)) + shakeX;
+  const camY = Math.max(0, Math.min(world.height - viewH, safeHeroY - viewH * 0.55)) + shakeY;
 
   // 1. Sky Gradient
   const grad = ctx.createLinearGradient(0, 0, 0, viewH);

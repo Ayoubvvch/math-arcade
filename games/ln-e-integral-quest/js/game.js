@@ -232,6 +232,7 @@
       questionBlocks: (world.questionBlocks || []).map(qb => ({ ...qb, opened: false, bumpOffset: 0 })),
       puzzles: (world.puzzles || []).map(pz => ({
         ...pz,
+        bridge: pz.bridge ? { ...pz.bridge, dx: 0, dy: 0, isBridge: true } : undefined,
         solved: false,
         options: pz.options.map(o => ({ ...o, solved: false, triedWrong: false, bumpOffset: 0 }))
       })),
@@ -1094,8 +1095,8 @@
 
     // Carry hero along with moving platform if grounded on one
     if (h.grounded && h.standingPlat) {
-      h.x += h.standingPlat.dx;
-      h.y += h.standingPlat.dy;
+      h.x += Number.isFinite(h.standingPlat.dx) ? h.standingPlat.dx : 0;
+      h.y += Number.isFinite(h.standingPlat.dy) ? h.standingPlat.dy : 0;
     }
 
     // 1. Ladder Overlap & Climbing
@@ -1116,8 +1117,8 @@
     }
     if (!activeLadder) h.onLadder = false;
 
-    // 2. Drop-through one-way platform (Down + Jump)
-    if (h.grounded && h.standingPlat && !h.standingPlat.ground && input.moveY > 0.6 && input.jumpJustPressed && !activeLadder) {
+    // 2. Drop-through one-way platform (Down + Jump) — never drop through puzzle bridges over pits
+    if (h.grounded && h.standingPlat && !h.standingPlat.ground && !h.standingPlat.isBridge && input.moveY > 0.6 && input.jumpJustPressed && !activeLadder) {
       h.dropThroughTimer = 0.22;
       h.grounded = false;
       h.standingPlat = null;
@@ -1256,6 +1257,15 @@
       h.vy = Math.min(840, h.vy + 1420 * dt);
       if (h.vy >= 0) h.springJumping = false;
       h.y += h.vy * dt;
+    }
+
+    if (!Number.isFinite(h.x) || !Number.isFinite(h.y) || !Number.isFinite(h.vx) || !Number.isFinite(h.vy)) {
+      h.x = Number.isFinite(h.respawnX) ? h.respawnX : world.spawn.x;
+      h.y = Number.isFinite(h.respawnY) ? h.respawnY : world.spawn.y;
+      h.vx = 0;
+      h.vy = 0;
+      h.grounded = false;
+      h.standingPlat = null;
     }
 
     // Clamp Left Asymptote Wall (x = 40) & Right Edge

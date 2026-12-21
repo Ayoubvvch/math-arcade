@@ -292,6 +292,7 @@
   document.getElementById('btnAudioToggle')?.addEventListener('click', () => {
     window.SeqAudio?.init?.();
     const muted = window.SeqAudio?.toggleMute?.();
+    window.MathArcadeMusic?.setMuted?.(!!muted);
     document.getElementById('btnAudioToggle').textContent = muted ? '🔇' : '🔊';
     document.getElementById('btnToggleSoundPause').textContent = muted ? 'الصوت: مكتوم' : 'الصوت: مفعل';
   });

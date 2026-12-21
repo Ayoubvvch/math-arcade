@@ -1139,7 +1139,8 @@
   const handleToggleAudio = (e) => {
     e?.currentTarget?.blur?.();
     window.QuestAudio?.init?.();
-    window.QuestAudio?.toggleMute?.();
+    const m = window.QuestAudio?.toggleMute?.();
+    window.MathArcadeMusic?.setMuted?.(!!m);
     syncAudioLabels();
   };
   document.getElementById('btnToggleAudio')?.addEventListener('click', handleToggleAudio);

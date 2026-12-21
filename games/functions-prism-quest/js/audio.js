@@ -299,31 +299,44 @@
     src.start();
   }
 
-  initBgGen();
+  if (!window.MathArcadeMusic) {
+    initBgGen();
+  }
 
   window.PrismAudio = {
     init() {
       ensureCtx();
-      tryStartMusic();
+      if (window.MathArcadeMusic) {
+        window.MathArcadeMusic.unlock();
+      } else {
+        tryStartMusic();
+      }
     },
     setDucked(val) {
       ducked = !!val;
       updateMusicGain();
+      window.MathArcadeMusic?.setDucked?.(val);
     },
     toggleMute() {
       muted = !muted;
       updateMusicGain();
-      if (!muted) tryStartMusic();
+      window.MathArcadeMusic?.setMuted?.(muted);
+      if (!muted && !window.MathArcadeMusic) tryStartMusic();
       return muted;
     },
     toggleMusic() {
+      if (window.MathArcadeMusic) {
+        window.MathArcadeMusic.togglePlay();
+        musicEnabled = window.MathArcadeMusic.isMusicEnabled();
+        return musicEnabled;
+      }
       musicEnabled = !musicEnabled;
       updateMusicGain();
       if (musicEnabled && !muted) tryStartMusic();
       return musicEnabled;
     },
     isMuted() { return muted; },
-    isMusicEnabled() { return musicEnabled; },
+    isMusicEnabled() { return window.MathArcadeMusic ? window.MathArcadeMusic.isMusicEnabled() : musicEnabled; },
     play(name, intensity = 1) {
       if (muted) return;
       const v = intensity * 0.15;

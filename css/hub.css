@@ -375,6 +375,37 @@
   color: #ffffff;
 }
 
+.music-pill {
+  padding-left: 0.32rem;
+  gap: 0.42rem;
+  border-color: rgba(56, 189, 248, 0.32);
+  background: rgba(14, 165, 233, 0.12);
+}
+
+.music-pill.playing {
+  border-color: rgba(56, 189, 248, 0.6);
+  background: rgba(14, 165, 233, 0.2);
+  color: #ffffff;
+}
+
+.music-pill-cover {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+}
+
+.music-pill.playing .music-pill-cover {
+  animation: spinMiniDisc 8s linear infinite;
+}
+
+@keyframes spinMiniDisc {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 .controller-pill {
   display: inline-flex;
   align-items: center;

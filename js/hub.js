@@ -370,6 +370,7 @@ class ArcadeConsoleHub {
     requestAnimationFrame(() => {
       this.consoleShell?.classList.add('ready');
     });
+    window.MathArcadeMusic?.unlock?.();
   }
 
   startClock() {
@@ -399,11 +400,20 @@ class ArcadeConsoleHub {
     // Unlock Web Audio cleanly on first pointer/key interaction
     const unlockAudio = () => {
       sound.init();
+      window.MathArcadeMusic?.unlock?.();
       window.removeEventListener('pointerdown', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
     };
     window.addEventListener('pointerdown', unlockAudio, { passive: true });
     window.addEventListener('keydown', unlockAudio, { passive: true });
+
+    const musicDeckBtn = document.getElementById('btn-music-deck');
+    if (musicDeckBtn && window.MathArcadeMusic?.bindInlineButton) {
+      window.MathArcadeMusic.bindInlineButton(musicDeckBtn, {
+        coverEl: document.getElementById('hub-music-cover'),
+        titleEl: document.getElementById('hub-music-label')
+      });
+    }
 
     // Top bar triggers
     document.getElementById('btn-search-trigger')?.addEventListener('click', () => {
@@ -551,6 +561,7 @@ class ArcadeConsoleHub {
 
   toggleAudio() {
     const isMuted = sound.toggleMute();
+    window.MathArcadeMusic?.setMuted?.(isMuted);
     if (this.soundIcon) this.soundIcon.textContent = isMuted ? '🔇' : '🔊';
     if (this.soundLabel) this.soundLabel.textContent = isMuted ? 'Muted' : 'Audio';
     if (!isMuted) sound.playClick();

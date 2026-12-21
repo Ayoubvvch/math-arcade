@@ -249,6 +249,7 @@ class ExponentialDuelApp {
   toggleAudio() {
     this.audio.init();
     const muted = this.audio.toggleMute();
+    window.MathArcadeMusic?.setMuted?.(muted);
     this.audioIcon.textContent = muted ? '🔇' : '🔊';
     this.refreshPauseLabels();
   }

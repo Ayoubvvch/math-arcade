@@ -1001,6 +1001,7 @@ function boot() {
 
     sync(active) {
       this.gesturePlayPending = false;
+      window.MathArcadeMusic?.setExternalOverride?.(Boolean(active));
       const shouldPlay = Boolean(active) && !document.hidden;
       if (
         shouldPlay === this.desiredPlaying &&

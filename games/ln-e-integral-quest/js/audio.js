@@ -1,88 +1,12 @@
 /**
- * Web Audio SFX Synthesizer + Permanent Streaming BGM Track
+ * Web Audio SFX Synthesizer (BGM delegated to global MathArcadeMusic)
  * Supports independent Mute (M) and Music (B) toggles + automatic modal ducking.
  */
 
 (function() {
-  const BGM_URL = 'https://archive.org/download/maretu-fpd-ff7-botsu-8-best-part-looped-extended-4-20261221213624-bcf2/%5BMARETU%5D%20-%20fpd%20ff7%20botsu%208%20_%20%5BBest%20Part%20Looped%20%2B%20Extended%5D%20%28480p%29_%F0%9F%91%A4%20EnderZaia%20%E2%98%85.mp4';
-  const NORMAL_BGM_VOL = 0.42;
-  const DUCKED_BGM_VOL = 0.14;
-
   let ctx = null;
   let muted = false;
-  let musicEnabled = true;
-  let ducked = false;
-  let unlocked = false;
-  let bgmEl = null;
-  let bgmFadeTimer = null;
-  let bgmTargetVol = NORMAL_BGM_VOL;
-  let bgmFailed = false;
   let sfxGain = null;
-
-  function ensureBgmEl() {
-    if (bgmEl) return bgmEl;
-    try {
-      const el = document.createElement('audio');
-      el.src = BGM_URL;
-      el.loop = true;
-      el.preload = 'auto';
-      el.volume = ducked ? DUCKED_BGM_VOL : NORMAL_BGM_VOL;
-      el.muted = muted;
-      el.setAttribute('playsinline', '');
-      el.addEventListener('error', () => {
-        bgmFailed = true;
-      });
-      el.addEventListener('canplay', () => {
-        bgmFailed = false;
-      });
-      bgmEl = el;
-    } catch (e) {
-      bgmFailed = true;
-    }
-    return bgmEl;
-  }
-
-  function stepBgmFade() {
-    if (!bgmEl) {
-      clearInterval(bgmFadeTimer);
-      bgmFadeTimer = null;
-      return;
-    }
-    const cur = bgmEl.volume;
-    const diff = bgmTargetVol - cur;
-    if (Math.abs(diff) <= 0.015) {
-      bgmEl.volume = Math.max(0, Math.min(1, bgmTargetVol));
-      clearInterval(bgmFadeTimer);
-      bgmFadeTimer = null;
-    } else {
-      bgmEl.volume = Math.max(0, Math.min(1, cur + diff * 0.25));
-    }
-  }
-
-  function syncBgmState() {
-    const el = ensureBgmEl();
-    if (!el) return;
-    el.muted = muted;
-    bgmTargetVol = ducked ? DUCKED_BGM_VOL : NORMAL_BGM_VOL;
-    if (!bgmFadeTimer) {
-      bgmFadeTimer = setInterval(stepBgmFade, 45);
-    }
-
-    const shouldPlay = unlocked && musicEnabled && !muted && !document.hidden;
-    if (shouldPlay) {
-      if (el.paused) {
-        const p = el.play();
-        if (p && typeof p.catch === 'function') {
-          p.catch(() => {
-            // Browser blocked autoplay; retry on next gesture
-            unlocked = false;
-          });
-        }
-      }
-    } else if (!el.paused && (!musicEnabled || document.hidden || muted)) {
-      el.pause();
-    }
-  }
 
   function ensureCtx() {
     if (!ctx) {
@@ -107,12 +31,7 @@
       const t = ctx.currentTime;
       sfxGain.gain.setTargetAtTime(muted ? 0.0001 : 0.85, t, 0.02);
     }
-    syncBgmState();
   }
-
-  document.addEventListener('visibilitychange', () => {
-    syncBgmState();
-  });
 
   function ok() {
     return !muted && ctx && ctx.state === 'running' && sfxGain;
@@ -160,40 +79,30 @@
 
   window.QuestAudio = {
     init() {
-      unlocked = true;
       ensureCtx();
       syncGains();
+      window.MathArcadeMusic?.unlock?.();
     },
 
     setDucked(val) {
-      ducked = !!val;
-      syncGains();
+      window.MathArcadeMusic?.setDucked?.(val);
     },
 
     toggleMute() {
       muted = !muted;
-      if (!muted) {
-        unlocked = true;
-        ensureCtx();
-      }
+      if (!muted) ensureCtx();
       syncGains();
+      window.MathArcadeMusic?.setMuted?.(muted);
       return muted;
     },
 
     toggleMusic() {
-      musicEnabled = !musicEnabled;
-      if (musicEnabled && !muted) {
-        unlocked = true;
-        ensureCtx();
-      }
-      syncGains();
-      return musicEnabled;
+      window.MathArcadeMusic?.togglePlay?.();
+      return window.MathArcadeMusic ? window.MathArcadeMusic.isMusicEnabled() : !muted;
     },
 
     isMuted() { return muted; },
-    isMusicEnabled() { return musicEnabled; },
-    isBgmFailed() { return bgmFailed; },
-    getBgmUrl() { return BGM_URL; },
+    isMusicEnabled() { return window.MathArcadeMusic ? window.MathArcadeMusic.isMusicEnabled() : !muted; },
 
     playJump() {
       this.init();

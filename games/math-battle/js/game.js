@@ -102,6 +102,7 @@ export class MathBattleGame {
     const btnAudio = document.getElementById('btnAudio');
     btnAudio?.addEventListener('click', () => {
       const enabled = audio.toggle();
+      window.MathArcadeMusic?.setMuted?.(!enabled);
       btnAudio.textContent = enabled ? '🔊 AUDIO: ON' : '🔇 AUDIO: MUTED';
     });
 
