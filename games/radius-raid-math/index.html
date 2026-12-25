@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radius Raid: 2BAC PC Math Edition (js13kGames 2013 #1 Winner) | Math Arcade</title>
+  <link rel="shortcut icon" id="favicon" />
+  <link rel="stylesheet" href="../../shared/vendor/katex/katex.min.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 50% 42%, #0d1528 0%, #04060c 72%);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow: hidden;
+      height: 100dvh;
+    }
+    .rr-topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.42rem 0.75rem;
+      background: rgba(5, 9, 20, 0.92);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.24);
+      flex-wrap: wrap;
+    }
+    .rr-group { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+    .rr-btn {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      padding: 0.32rem 0.65rem; border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.3);
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc; font-size: 0.76rem; font-weight: 700;
+      text-decoration: none; cursor: pointer;
+    }
+    .rr-btn:hover { border-color: #22d3ee; }
+    .rr-btn.active { border-color: #10b981; background: rgba(16,185,129,0.2); }
+    .rr-btn.emp-btn { border-color: rgba(251,191,36,0.4); opacity: 0.6; }
+    .rr-btn.emp-btn.ready {
+      opacity: 1; background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #030712; border-color: transparent;
+      box-shadow: 0 0 18px rgba(251,191,36,0.55);
+    }
+    .rr-chapter {
+      font-size: 0.78rem; font-weight: 800; color: #7dd3fc;
+      background: rgba(15,23,42,0.8); padding: 0.25rem 0.65rem;
+      border-radius: 999px; border: 1px solid rgba(56,189,248,0.28);
+    }
+    .rr-charge-wrap {
+      width: 72px; height: 8px; border-radius: 99px;
+      background: rgba(255,255,255,0.12); overflow: hidden;
+    }
+    .rr-charge-fill {
+      width: 0%; height: 100%;
+      background: linear-gradient(90deg, #22d3ee, #fbbf24);
+      transition: width 0.2s ease;
+    }
+    .rr-credit {
+      position: fixed; bottom: 0.4rem; left: 50%; transform: translateX(-50%);
+      font-size: 0.68rem; color: #94a3b8; z-index: 40;
+      background: rgba(4,6,12,0.75); padding: 0.18rem 0.65rem; border-radius: 999px;
+      white-space: nowrap;
+    }
+    #wrap {
+      background: #141a2b;
+      box-shadow: inset 0 0 0 1px #38bdf844, 0 16px 60px rgba(0,0,0,0.8);
+      left: 50%;
+      opacity: 0;
+      padding: 10px;
+      position: absolute;
+      top: 52%;
+      transition: opacity 0.6s;
+      border-radius: 10px;
+    }
+    .loaded #wrap { opacity: 1; }
+    #wrap-inner { background: #000; overflow: hidden; position: relative; }
+    #wrap-inner canvas { cursor: crosshair; display: block; left: 0; position: absolute; top: 0; }
+    .rr-overlay {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(2, 6, 23, 0.82);
+      display: flex; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .rr-overlay.hidden { display: none; }
+    .rr-modal {
+      width: min(520px, 94vw);
+      background: #0b1224; border: 1.5px solid #fbbf24;
+      border-radius: 16px; padding: 1.2rem; text-align: center;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.7);
+    }
+    .rr-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.9rem; }
+    .rr-choice {
+      padding: 0.65rem; border-radius: 10px;
+      border: 1px solid rgba(148,163,184,0.35); background: rgba(15,23,42,0.9);
+      color: #fff; font-weight: 700; font-size: 0.92rem; cursor: pointer;
+    }
+    .rr-choice:hover { border-color: #fbbf24; background: rgba(251,191,36,0.16); }
+    .katex-bdi { display: inline-block; unicode-bidi: isolate; margin: 0 0.1em; }
+  </style>
+</head>
+<body>
+  <header class="rr-topbar rr-ui">
+    <div class="rr-group">
+      <a href="../../index.html?from=game" class="rr-btn">◀ Hub</a>
+      <span id="rrChapter" class="rr-chapter" dir="rtl"></span>
+    </div>
+    <div class="rr-group">
+      <div class="rr-charge-wrap" title="شحنة EMP الرياضية"><div id="rrChargeFill" class="rr-charge-fill"></div></div>
+      <button id="rrEmpBtn" class="rr-btn emp-btn" type="button" disabled>⚡ EMP [E/△]</button>
+      <button id="rrAutofireBtn" class="rr-btn" type="button">🔥 Autofire [F]</button>
+      <span style="font-size:0.7rem;color:#94a3b8;">WASD · Mouse · P إيقاف · M كتم</span>
+    </div>
+  </header>
+
+  <div id="wrap">
+    <div id="wrap-inner">
+      <canvas id="cbg1"></canvas>
+      <canvas id="cbg2"></canvas>
+      <canvas id="cbg3"></canvas>
+      <canvas id="cbg4"></canvas>
+      <canvas id="cmg"></canvas>
+      <canvas id="cfg"></canvas>
+    </div>
+  </div>
+
+  <div id="rrEmpOverlay" class="rr-overlay rr-ui hidden" dir="rtl">
+    <div class="rr-modal">
+      <h2 style="margin:0 0 0.4rem;color:#fbbf24;">⚡ شحنة لايبنتز EMP — سؤال وطني سريع</h2>
+      <div id="rrEmpQ" style="font-size:1.05rem;line-height:1.6;"></div>
+      <div id="rrEmpChoices" class="rr-choices"></div>
+      <div id="rrEmpFeedback" style="margin-top:0.75rem;font-weight:800;font-size:0.88rem;"></div>
+    </div>
+  </div>
+
+  <div class="rr-credit rr-ui">
+    مبني على المحرك الحقيقي <b>Radius Raid</b> — الفائز بالمركز #1 في <b>js13kGames 2013</b> (Jack Rugile • MIT License)
+  </div>
+
+  <script src="../../shared/vendor/katex/katex.min.js"></script>
+  <script src="../../shared/katex-kit.js"></script>
+  <script src="js/math-addon.js"></script>
+  <script>var $ = {};</script>
+  <script src="js/jsfxr.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/definitions.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/text.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/enemy.js"></script>
+  <script src="js/bullet.js"></script>
+  <script src="js/explosion.js"></script>
+  <script src="js/powerup.js"></script>
+  <script src="js/particle.js"></script>
+  <script src="js/particleemitter.js"></script>
+  <script src="js/textpop.js"></script>
+  <script src="js/levelpop.js"></script>
+  <script src="js/button.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

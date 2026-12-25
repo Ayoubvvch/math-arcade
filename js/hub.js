@@ -337,6 +337,27 @@ function getGameArtworkSVG(game) {
     `;
   }
 
+  if (game.id === 'radius-raid-math') {
+    return `
+      <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="320" height="200" fill="#05070e" />
+        <circle cx="160" cy="96" r="64" fill="none" stroke="#facc15" stroke-opacity="0.22" stroke-width="1.5" />
+        <circle cx="160" cy="96" r="40" fill="none" stroke="#22d3ee" stroke-opacity="0.32" stroke-width="1.5" />
+        <circle cx="160" cy="96" r="10" fill="#ffffff" />
+        <line x1="160" y1="96" x2="218" y2="54" stroke="#facc15" stroke-width="2.5" stroke-dasharray="6 4" />
+        <circle cx="88" cy="64" r="17" fill="#1e0b16" stroke="#fb7185" stroke-width="2.4" />
+        <text x="88" y="69" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">0/0</text>
+        <circle cx="236" cy="54" r="19" fill="#091b24" stroke="#22d3ee" stroke-width="2.4" />
+        <text x="236" y="59" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12">∫</text>
+        <circle cx="238" cy="134" r="17" fill="#1c0d29" stroke="#c084fc" stroke-width="2.4" />
+        <text x="238" y="139" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12">ℂ</text>
+        <circle cx="84" cy="132" r="16" fill="#091f17" stroke="#34d399" stroke-width="2.4" />
+        <text x="84" y="137" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11">uₙ</text>
+        <text x="160" y="185" text-anchor="middle" fill="#fde047" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11">RADIUS RAID • js13kGames #1 (MIT)</text>
+      </svg>
+    `;
+  }
+
   return `
     <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <rect width="320" height="200" fill="#070c18" />

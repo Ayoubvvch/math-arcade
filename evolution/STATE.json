@@ -14,7 +14,7 @@
     "totalCyclesCompleted": 6,
     "lastCycleTimestamp": "2026-12-01T19:22:00Z",
     "lastCyclePhase": "Phase Omega: Repository Sync, Quality Gate Hardening & Hub Search Fix",
-    "totalGamesLive": 13,
+    "totalGamesLive": 14,
     "verificationStatus": "PASSED_100_PERCENT"
   },
   "liveGames": [
@@ -118,6 +118,14 @@
       "id": "limits-surge",
       "slug": "limits-surge",
       "title": "اندفاع النهايات والاتصال (0/0 · ∞−∞)",
+      "category": "Calculus & Analysis",
+      "version": "1.0.0",
+      "status": "STABLE_PS5_OPTIMIZED"
+    },
+    {
+      "id": "radius-raid-math",
+      "slug": "radius-raid-math",
+      "title": "Radius Raid: 2BAC PC (js13k #1 Winner)",
       "category": "Calculus & Analysis",
       "version": "1.0.0",
       "status": "STABLE_PS5_OPTIMIZED"

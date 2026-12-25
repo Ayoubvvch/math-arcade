@@ -383,5 +383,33 @@
     "accentColor": "#fb7185",
     "status": "ready",
     "featured": true
+  },
+  {
+    "id": "radius-raid-math",
+    "title": "Radius Raid: 2BAC PC (js13k #1 Winner)",
+    "slug": "radius-raid-math",
+    "category": "Calculus & Analysis",
+    "difficulty": "Arcade Master (2BAC)",
+    "difficultyLevel": 5,
+    "version": "1.0.0",
+    "description": "تكييف حقيقي للعبة Radius Raid — الفائزة بالمركز #1 في مسابقة js13kGames 2013 (Jack Rugile • رخصة MIT)! محرك تصويب Twin-Stick بسرعة 60FPS مع 13 فئة أعداء موسومة برموز المقرر ($0/0, f', u_n, \\ln, e^x, \\mathbb{C}, \\int, y'', \\wedge, B$) وصوت JSFXR الأصلي وموجة لايبنتز EMP عبر أسئلة الوطني السريعة!",
+    "mathConcepts": [
+      "جميع دروس 2BAC PC الأحد عشر موزعة على الموجات",
+      "شحنة لايبنتز EMP عبر أسئلة الامتحان الوطني بـ KaTeX",
+      "13 فئة أعداء موسومة برموز المقرر داخل محرك js13kGames الحقيقي"
+    ],
+    "controls": [
+      "WASD / Left Stick: الحركة داخل الفضاء",
+      "Mouse / Right Stick: التصويب 360°",
+      "Click / R2 / ✕: إطلاق النار · F: إطلاق تلقائي",
+      "E / Q / △: تفعيل موجة لايبنتز EMP (سؤال وطني)",
+      "P / Options: إيقاف مؤقت · M: كتم صوت JSFXR"
+    ],
+    "path": "games/radius-raid-math/index.html",
+    "badge": "js13k #1 MIT",
+    "icon": "◎",
+    "accentColor": "#facc15",
+    "status": "ready",
+    "featured": true
   }
 ]

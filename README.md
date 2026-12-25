@@ -50,6 +50,7 @@ math-arcade/
 │   ├── probability-vault/        # Ch. 11: حساب الاحتمالات — Kinetic Galton B(n,p) & combinatorics
 │   ├── integral-slicer/          # Ch. 8: التكامل والأصليات — Riemann slicer, signed area & ALPES
 │   ├── limits-surge/             # Ch. 1: النهايات والاتصال — js13k indeterminate-form breaker
+│   ├── radius-raid-math/         # Real js13kGames 2013 #1 Winner (MIT) adapted for 2BAC PC
 │   └── README.md                 # Game development standard specification
 ├── evolution/                    # Autonomous state, roadmap, sprint & verify.sh quality gate
 └── .github/workflows/
