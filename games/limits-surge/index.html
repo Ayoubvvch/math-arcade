@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>اندفاع النهايات والاتصال — Limits Surge | Math Arcade</title>
+  <link rel="stylesheet" href="../../shared/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="../../shared/arcade-game.css" />
+  <style>
+    :root { --ag-accent: #fb7185; --ag-accent-2: #22d3ee; }
+    .weapon-dock {
+      position: absolute;
+      inset-inline: 0.75rem;
+      bottom: 0.75rem;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      z-index: 15;
+    }
+    .weapon-btn {
+      padding: 0.65rem 0.5rem;
+      border-radius: 12px;
+      border: 1.5px solid rgba(148,163,184,0.3);
+      background: rgba(7, 13, 28, 0.92);
+      color: #f8fafc;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.18rem;
+      transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .weapon-btn:hover { transform: translateY(-2px); border-color: var(--wc, #22d3ee); }
+    .weapon-btn:active { transform: scale(0.95); }
+    .weapon-btn small { font-family: var(--ag-mono); font-size: 0.68rem; color: #94a3b8; }
+    .incoming-card {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 0.9rem 1.35rem;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid #fb7185;
+      box-shadow: 0 0 38px rgba(251, 113, 133, 0.35);
+      text-align: center;
+      z-index: 12;
+      pointer-events: none;
+      min-width: min(360px, 88vw);
+    }
+    .incoming-card.hidden { display: none; }
+    @media (max-width: 720px) {
+      .weapon-dock { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="ag-shell">
+    <header class="ag-topbar">
+      <div class="ag-group">
+        <a href="../../index.html?from=game" class="ag-btn">▶ Hub</a>
+        <span class="ag-title-chip">⚡ اندفاع النهايات (0/0 · ∞−∞)</span>
+      </div>
+      <div class="ag-group">
+        <span class="ag-stat">نقاط: <span id="statScore">0</span></span>
+        <span class="ag-stat">سلسلة: <span id="statCombo">×1</span></span>
+        <span class="ag-stat">أرواح: <span id="statLives">♥♥♥</span></span>
+        <button id="btnCodex" class="ag-btn" type="button"><span class="gp-dot gp-tri">△</span><span class="hide-sm">القواعد</span></button>
+        <button id="btnAudio" class="ag-btn" type="button">🔊</button>
+      </div>
+    </header>
+
+    <main class="ag-stage">
+      <div class="ag-canvas-wrap">
+        <canvas id="limCanvas"></canvas>
+        <div id="hudPrompt" class="ag-hud-pill" dir="auto">حطّم الشكل غير المحدد بالأداة الجبرية الصحيحة قبل الاصطدام!</div>
+        <div id="incomingCard" class="incoming-card hidden">
+          <div id="incTag" style="font-size:0.72rem; color:#fda4af; font-weight:800; margin-bottom:0.2rem;"></div>
+          <div id="incLatex" style="font-size:1.35rem; color:#fff;"></div>
+        </div>
+        <div id="toast" class="ag-toast" dir="auto"></div>
+
+        <div class="weapon-dock">
+          <button class="weapon-btn" data-tool="factor" style="--wc:#38bdf8;" type="button">
+            <span>التعميل / هورنر</span><small>[1 / ✕] $\frac{0}{0}$</small>
+          </button>
+          <button class="weapon-btn" data-tool="conj" style="--wc:#c084fc;" type="button">
+            <span>المرافق</span><small>[2 / ▢] $\sqrt{a}-\sqrt{b}$</small>
+          </button>
+          <button class="weapon-btn" data-tool="deg" style="--wc:#fbbf24;" type="button">
+            <span>الأعلى درجة / مقارنة</span><small>[3 / ◯] $\frac{\infty}{\infty}$</small>
+          </button>
+          <button class="weapon-btn" data-tool="std" style="--wc:#34d399;" type="button">
+            <span>نهاية اعتيادية</span><small>[4 / △] $\sin, \ln, e^x$</small>
+          </button>
+        </div>
+
+        <div id="startOverlay" class="ag-overlay">
+          <div class="ag-modal" style="text-align:center;">
+            <h2>⚡ اندفاع النهايات والاتصال</h2>
+            <p style="line-height:1.8; color:#cbd5e1; font-size:0.92rem;" data-katex-mixed>
+              تندفع نحوك أشكال غير محددة ($\frac{0}{0}, \frac{\infty}{\infty}, \infty-\infty, 0\cdot\infty$) داخل نفق السرعة — أطلق الأداة الجبرية الدقيقة لتحطيم كل حاجز ومضاعفة السلسلة!
+            </p>
+            <button id="btnStart" class="ag-btn primary" type="button" style="padding:0.6rem 1.5rem; font-size:0.95rem; margin-top:0.8rem;">
+              <span class="gp-dot gp-cross">✕</span> ابدأ الاندفاع [Space]
+            </button>
+          </div>
+        </div>
+
+        <div id="overOverlay" class="ag-overlay hidden">
+          <div class="ag-modal" style="text-align:center;">
+            <h2>انتهت الجولة!</h2>
+            <p id="overStats" style="font-size:0.95rem; line-height:1.8; color:#e2e8f0;"></p>
+            <div style="display:flex; gap:0.6rem; justify-content:center; margin-top:1rem;">
+              <button id="btnRestart" class="ag-btn primary" type="button">العب مجدداً</button>
+              <a href="../../index.html?from=game" class="ag-btn">العودة إلى Hub</a>
+            </div>
+          </div>
+        </div>
+
+        <div id="codexOverlay" class="ag-overlay hidden">
+          <div class="ag-modal">
+            <div class="ag-modal-head">
+              <h2>ترسانة النهايات والاتصال — 2BAC PC (الدرس 1)</h2>
+              <button id="btnCloseCodex" class="ag-btn" type="button">إغلاق</button>
+            </div>
+            <div id="codexGrid" class="ag-codex-grid"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../shared/vendor/katex/katex.min.js"></script>
+  <script src="../../shared/katex-kit.js"></script>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

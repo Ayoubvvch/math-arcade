@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مسار المعادلات التفاضلية — ODE Phase Drift | Math Arcade</title>
+  <link rel="stylesheet" href="../../shared/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="../../shared/arcade-game.css" />
+  <style>
+    :root { --ag-accent: #f472b6; --ag-accent-2: #38bdf8; }
+    .delta-badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      margin-top: 0.25rem;
+    }
+    .delta-pos { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid #10b98166; }
+    .delta-zero { background: rgba(245,158,11,0.2); color: #fde68a; border: 1px solid #f59e0b66; }
+    .delta-neg { background: rgba(192,132,252,0.2); color: #e9d5ff; border: 1px solid #c084fc66; }
+  </style>
+</head>
+<body>
+  <div class="ag-shell">
+    <header class="ag-topbar">
+      <div class="ag-group">
+        <a href="../../index.html?from=game" class="ag-btn">▶ Hub</a>
+        <span class="ag-title-chip">y'' مسار المعادلات التفاضلية</span>
+        <button id="btnOrder1" class="ag-btn active" type="button">الرتبة 1: y'=ay+b</button>
+        <button id="btnOrder2" class="ag-btn" type="button">الرتبة 2: y''+ay'+by=0</button>
+        <button id="btnSandbox" class="ag-btn" type="button">مختبر حر</button>
+      </div>
+      <div class="ag-group">
+        <span class="ag-stat">مهمة: <span id="statLevel">1/8</span></span>
+        <span class="ag-stat">نقاط: <span id="statScore">0</span></span>
+        <button id="btnCodex" class="ag-btn" type="button"><span class="gp-dot gp-tri">△</span><span class="hide-sm">الملخص</span></button>
+        <button id="btnAudio" class="ag-btn" type="button">🔊</button>
+      </div>
+    </header>
+
+    <main class="ag-stage">
+      <div class="ag-canvas-wrap">
+        <canvas id="odeCanvas"></canvas>
+        <div id="hudPrompt" class="ag-hud-pill" dir="auto"></div>
+        <div id="toast" class="ag-toast" dir="auto"></div>
+
+        <div id="codexOverlay" class="ag-overlay hidden">
+          <div class="ag-modal">
+            <div class="ag-modal-head">
+              <h2>ملخص المعادلات التفاضلية — 2BAC PC (الدرس 9)</h2>
+              <button id="btnCloseCodex" class="ag-btn" type="button">إغلاق ◯</button>
+            </div>
+            <div id="codexGrid" class="ag-codex-grid"></div>
+          </div>
+        </div>
+
+        <div id="winOverlay" class="ag-overlay hidden">
+          <div class="ag-modal" style="text-align:center;">
+            <h2>🎉 أتممت جميع مسارات المعادلات التفاضلية!</h2>
+            <p id="winText" style="line-height:1.8; color:#e2e8f0;"></p>
+            <div style="display:flex; gap:0.6rem; justify-content:center; margin-top:1rem;">
+              <button id="btnReplay" class="ag-btn primary" type="button">إعادة من المهمة 1</button>
+              <a href="../../index.html?from=game" class="ag-btn">العودة إلى Hub</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="ag-side">
+        <div class="ag-card">
+          <h3>المعادلة الحالية والحل العام</h3>
+          <div id="eqLatex" class="ag-formula-box" style="color:#f9a8d4; font-weight:800;"></div>
+          <div id="solLatex" class="ag-formula-box" style="margin-top:0.3rem; font-size:0.84rem; color:#bae6fd;"></div>
+          <div id="charInfo" class="ag-formula-box" style="margin-top:0.25rem; font-size:0.8rem;"></div>
+          <span id="deltaBadge" class="delta-badge delta-pos"></span>
+        </div>
+
+        <div class="ag-card">
+          <h3>ضبط المعاملات والشرط البدئي</h3>
+          <div class="ag-slider-row">
+            <div class="ag-slider-label"><span id="lblA">a</span><span id="valA">0</span></div>
+            <input id="slA" type="range" min="-4" max="4" step="0.2" value="-1" />
+          </div>
+          <div class="ag-slider-row">
+            <div class="ag-slider-label"><span id="lblB">b</span><span id="valB">0</span></div>
+            <input id="slB" type="range" min="-4" max="6" step="0.2" value="2" />
+          </div>
+          <div class="ag-slider-row">
+            <div class="ag-slider-label"><span>$y(0)$</span><span id="valY0">0</span></div>
+            <input id="slY0" type="range" min="-3" max="4" step="0.2" value="0" />
+          </div>
+          <div class="ag-slider-row" id="rowYp0" style="display:none;">
+            <div class="ag-slider-label"><span>$y'(0)$</span><span id="valYp0">1</span></div>
+            <input id="slYp0" type="range" min="-4" max="4" step="0.2" value="1" />
+          </div>
+
+          <button id="btnLaunch" class="ag-btn primary" type="button" style="width:100%; justify-content:center; margin-top:0.45rem; padding:0.55rem;">
+            <span class="gp-dot gp-cross">✕</span> أطلق المسبار عبر البوابات [Space]
+          </button>
+          <div style="display:flex; gap:0.4rem; margin-top:0.4rem;">
+            <button id="btnHint" class="ag-btn" type="button" style="flex:1; justify-content:center;">💡 تلميح</button>
+            <button id="btnNext" class="ag-btn" type="button" style="flex:1; justify-content:center;">المهمة التالية ▶</button>
+          </div>
+        </div>
+
+        <div class="ag-card">
+          <h3>التوازن والبوابات</h3>
+          <div id="gateInfo" class="ag-formula-box" style="font-size:0.8rem; color:#cbd5e1;"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="../../shared/vendor/katex/katex.min.js"></script>
+  <script src="../../shared/katex-kit.js"></script>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

@@ -73,6 +73,16 @@
       </div>
 
       <div class="topbar-right">
+        <button id="btn-2bac-map" class="top-pill" title="2BAC PC 11-Chapter Mastery Map [C]">
+          <span class="pill-icon">🗺</span>
+          <span class="pill-label">2BAC Map</span>
+        </button>
+
+        <button id="btn-random-game" class="top-pill" title="Random Game Challenge [R]">
+          <span class="pill-icon">🎲</span>
+          <span class="pill-label">Random</span>
+        </button>
+
         <button id="btn-search-trigger" class="top-pill" title="Search Games [△ or /]">
           <span class="gp-dot gp-tri">△</span>
           <span class="pill-label">Search</span>
@@ -198,14 +208,17 @@
         </div>
         <div class="quick-tags-label">Quick Mathematical Filters (D-Pad + ✕):</div>
         <div id="quick-tags" class="quick-tags">
-          <button class="quick-tag-btn" data-query="">All Games</button>
-          <button class="quick-tag-btn" data-query="calculus">Calculus / d/dx</button>
-          <button class="quick-tag-btn" data-query="المعلم المتعامد">(O; i, j) المعلم المتعامد</button>
+          <button class="quick-tag-btn" data-query="">All Games (13)</button>
+          <button class="quick-tag-btn" data-query="العقدية">الأعداد العقدية ℂ</button>
+          <button class="quick-tag-btn" data-query="التفاضلية">المعادلات التفاضلية</button>
+          <button class="quick-tag-btn" data-query="الفضائية">الهندسة الفضائية 3D</button>
+          <button class="quick-tag-btn" data-query="الاحتمالات">الاحتمالات B(n,p)</button>
+          <button class="quick-tag-btn" data-query="النهايات">النهايات 0/0</button>
           <button class="quick-tag-btn" data-query="تكامل">ln · e · التكامل</button>
           <button class="quick-tag-btn" data-query="suites">Suites / المتتاليات</button>
+          <button class="quick-tag-btn" data-query="المعلم المتعامد">(O; i, j) المعلم المتعامد</button>
+          <button class="quick-tag-btn" data-query="calculus">Calculus / d/dx</button>
           <button class="quick-tag-btn" data-query="×3">×3 vs +2 Simulation</button>
-          <button class="quick-tag-btn" data-query="trig">Trigonometric</button>
-          <button class="quick-tag-btn" data-query="الترجع">الترجع / التقارب</button>
         </div>
       </div>
     </div>
@@ -278,6 +291,25 @@
             <span>Back to Console</span>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2BAC PC 11-Chapter Curriculum Mastery Map Modal -->
+  <div id="map-modal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="map-modal-title">
+    <div class="modal-box modal-map-box">
+      <div class="modal-header">
+        <h2 id="map-modal-title" class="modal-title" dir="rtl">خريطة مقرر الرياضيات 2BAC PC (11/11 درساً)</h2>
+        <button id="btn-close-map-modal" class="modal-close" type="button" aria-label="Close Curriculum Map">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="map-weights-bar" dir="rtl">
+          <span class="mw-chip mw-an">التحليل: 55% (11 نقطة)</span>
+          <span class="mw-chip mw-cx">العقدية والاحتمالات: 30% (6 نقط)</span>
+          <span class="mw-chip mw-3d">الهندسة الفضائية: 15% (3 نقط)</span>
+          <span id="map-overall-pct" class="mw-chip mw-tot">التقدم العام: 0%</span>
+        </div>
+        <div id="curriculum-grid" class="curriculum-grid" dir="rtl"></div>
       </div>
     </div>
   </div>

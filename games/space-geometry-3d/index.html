@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>أوديسا الهندسة الفضائية 3D — Space Geometry 3D | Math Arcade</title>
+  <link rel="stylesheet" href="../../shared/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="../../shared/arcade-game.css" />
+  <style>
+    :root { --ag-accent: #a78bfa; --ag-accent-2: #22d3ee; }
+    .geo-quiz-bar {
+      position: absolute;
+      inset-inline: 0.75rem;
+      bottom: 0.7rem;
+      background: rgba(7, 12, 26, 0.94);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      border-radius: 14px;
+      padding: 0.65rem 0.85rem;
+      z-index: 15;
+    }
+    .geo-quiz-bar.hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="ag-shell">
+    <header class="ag-topbar">
+      <div class="ag-group">
+        <a href="../../index.html?from=game" class="ag-btn">▶ Hub</a>
+        <span class="ag-title-chip">🧊 أوديسا الهندسة الفضائية 3D</span>
+        <button id="btnLabSphere" class="ag-btn active" type="button">الفلكة والمستوى</button>
+        <button id="btnLabCross" class="ag-btn" type="button">الجداء المتجهي $\wedge$</button>
+        <button id="btnQuizMode" class="ag-btn" type="button">تحدّي الوطني</button>
+      </div>
+      <div class="ag-group">
+        <span class="ag-stat">نقاط: <span id="statScore">0</span></span>
+        <span class="ag-stat">إتقان: <span id="statMastery">0%</span></span>
+        <button id="btnCodex" class="ag-btn" type="button"><span class="gp-dot gp-tri">△</span><span class="hide-sm">ملخص 3D</span></button>
+        <button id="btnAudio" class="ag-btn" type="button">🔊</button>
+      </div>
+    </header>
+
+    <main class="ag-stage">
+      <div class="ag-canvas-wrap">
+        <canvas id="spaceCanvas"></canvas>
+        <div id="hudPrompt" class="ag-hud-pill" dir="auto"></div>
+        <div id="toast" class="ag-toast" dir="auto"></div>
+
+        <div id="quizBar" class="geo-quiz-bar hidden">
+          <div id="quizQ" style="font-size:0.88rem; font-weight:800; margin-bottom:0.45rem;"></div>
+          <div id="quizChoices" class="ag-quiz-choices"></div>
+        </div>
+
+        <div id="codexOverlay" class="ag-overlay hidden">
+          <div class="ag-modal">
+            <div class="ag-modal-head">
+              <h2>ملخص الهندسة الفضائية — 2BAC PC (الدرس 10)</h2>
+              <button id="btnCloseCodex" class="ag-btn" type="button">إغلاق ◯</button>
+            </div>
+            <div id="codexGrid" class="ag-codex-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="ag-side">
+        <div class="ag-card" id="spherePanel">
+          <h3>الفلكة $(S)$ والمستوى $(P): z = h$</h3>
+          <div class="ag-slider-row">
+            <div class="ag-slider-label"><span>شعاع الفلكة $R$</span><span id="valR">2.0</span></div>
+            <input id="slR" type="range" min="0.8" max="3.2" step="0.1" value="2.0" />
+          </div>
+          <div class="ag-slider-row">
+            <div class="ag-slider-label"><span>ارتفاع المستوى $h$ (أي $d(\Omega, P)$)</span><span id="valH">1.2</span></div>
+            <input id="slH" type="range" min="-3.2" max="3.2" step="0.1" value="1.2" />
+          </div>
+          <div id="sphereStats" class="ag-formula-box" style="font-size:0.84rem; margin-top:0.35rem;"></div>
+          <button id="btnChallengeSphere" class="ag-btn primary" type="button" style="width:100%; justify-content:center; margin-top:0.45rem;">
+            <span class="gp-dot gp-cross">✕</span> تحقّق من التماس ($d = R$)
+          </button>
+        </div>
+
+        <div class="ag-card" id="crossPanel" style="display:none;">
+          <h3>الجداء السلمي والمتجهي</h3>
+          <div class="ag-slider-row">
+            <div class="ag-slider-label"><span>زاوية المتجهة $\vec{v}$</span><span id="valAng">90°</span></div>
+            <input id="slAng" type="range" min="0" max="180" step="5" value="90" />
+          </div>
+          <div id="crossStats" class="ag-formula-box" style="font-size:0.83rem; margin-top:0.35rem;"></div>
+          <button id="btnCheckCross" class="ag-btn primary" type="button" style="width:100%; justify-content:center; margin-top:0.45rem;">
+            حقّق التعامد ($\vec{u}\cdot\vec{v} = 0$)
+          </button>
+        </div>
+
+        <div class="ag-card">
+          <h3>التحكم في الفضاء 3D</h3>
+          <div style="font-size:0.78rem; color:#cbd5e1; line-height:1.65;">
+            اسحب بالماوس أو اللمس (أو <span dir="ltr">Right Stick / Arrows</span>) لتدوير المعلم $(O;\vec{i},\vec{j},\vec{k})$ بحرية في الفضاء ثلاثي الأبعاد.
+          </div>
+          <button id="btnResetCam" class="ag-btn" type="button" style="width:100%; justify-content:center; margin-top:0.45rem;">
+            ↺ إعادة زاوية الكاميرا
+          </button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="../../shared/vendor/katex/katex.min.js"></script>
+  <script src="../../shared/katex-kit.js"></script>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

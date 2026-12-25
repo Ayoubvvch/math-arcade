@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>معركة المستوى العقدي ℂ — Complex Argand Duel | Math Arcade</title>
+  <link rel="stylesheet" href="../../shared/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="../../shared/arcade-game.css" />
+  <style>
+    :root { --ag-accent: #38bdf8; --ag-accent-2: #c084fc; }
+    .argand-quiz-bar {
+      position: absolute;
+      inset-inline: 0.75rem;
+      bottom: 0.7rem;
+      background: rgba(7, 12, 26, 0.94);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      border-radius: 14px;
+      padding: 0.65rem 0.85rem;
+      z-index: 15;
+    }
+    .argand-quiz-bar.hidden { display: none; }
+    .argand-q-title { font-size: 0.88rem; font-weight: 800; margin-bottom: 0.45rem; line-height: 1.5; }
+    .z-readout { font-size: 0.95rem; font-weight: 800; color: #e0f2fe; }
+  </style>
+</head>
+<body>
+  <div class="ag-shell">
+    <header class="ag-topbar">
+      <div class="ag-group">
+        <a href="../../index.html?from=game" class="ag-btn">▶ Hub</a>
+        <span class="ag-title-chip">ℂ معركة المستوى العقدي</span>
+        <button id="modeArena" class="ag-btn active" type="button">حلبة التحويلات</button>
+        <button id="modeQuiz" class="ag-btn" type="button">تحدّي الوطني</button>
+      </div>
+      <div class="ag-group">
+        <span class="ag-stat">نقاط: <span id="statScore">0</span></span>
+        <span class="ag-stat">سلسلة: <span id="statCombo">×1</span></span>
+        <span class="ag-stat">أرواح: <span id="statLives">♥♥♥</span></span>
+        <button id="btnCodex" class="ag-btn" type="button"><span class="gp-dot gp-tri">△</span><span class="hide-sm">ملخص ℂ</span></button>
+        <button id="btnAudio" class="ag-btn" type="button">🔊</button>
+        <button id="btnPause" class="ag-btn" type="button">⏸</button>
+      </div>
+    </header>
+
+    <main class="ag-stage">
+      <div class="ag-canvas-wrap">
+        <canvas id="argandCanvas"></canvas>
+        <div id="hudPrompt" class="ag-hud-pill" dir="auto"></div>
+        <div id="toast" class="ag-toast" dir="auto"></div>
+
+        <!-- Quiz Overlay Bar -->
+        <div id="quizBar" class="argand-quiz-bar hidden">
+          <div id="quizPrompt" class="argand-q-title" dir="auto"></div>
+          <div id="quizChoices" class="ag-quiz-choices"></div>
+        </div>
+
+        <!-- Start Overlay -->
+        <div id="startOverlay" class="ag-overlay">
+          <div class="ag-modal" style="text-align:center;">
+            <h2>معركة المستوى العقدي $\mathbb{C}$</h2>
+            <p id="startSub" style="line-height:1.7; color:#cbd5e1; font-size:0.9rem;"></p>
+            <div style="display:flex; gap:0.6rem; justify-content:center; flex-wrap:wrap; margin-top:1rem;">
+              <button id="btnStartArena" class="ag-btn primary" type="button" style="padding:0.55rem 1.2rem; font-size:0.9rem;">
+                <span class="gp-dot gp-cross">✕</span> ابدأ حلبة التحويلات
+              </button>
+              <button id="btnStartQuiz" class="ag-btn" type="button" style="padding:0.55rem 1.1rem; font-size:0.9rem;">
+                تحدّي الوطني العقدي
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="overOverlay" class="ag-overlay hidden">
+          <div class="ag-modal" style="text-align:center;">
+            <h2 id="overTitle">انتهت الجولة</h2>
+            <p id="overStats" style="font-size:0.95rem; line-height:1.8; color:#e2e8f0;"></p>
+            <div style="display:flex; gap:0.6rem; justify-content:center; margin-top:1rem;">
+              <button id="btnRestart" class="ag-btn primary" type="button">إعادة اللعب</button>
+              <a href="../../index.html?from=game" class="ag-btn">العودة إلى Hub</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lesson Codex -->
+        <div id="codexOverlay" class="ag-overlay hidden">
+          <div class="ag-modal">
+            <div class="ag-modal-head">
+              <h2>ملخص الأعداد العقدية — 2BAC PC (الدرسان 5 و 7)</h2>
+              <button id="btnCloseCodex" class="ag-btn" type="button">إغلاق ◯</button>
+            </div>
+            <div class="ag-codex-grid" id="codexGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="ag-side">
+        <div class="ag-card">
+          <h3>العدد العقدي الحالي $z$</h3>
+          <div id="zAlg" class="z-readout"></div>
+          <div id="zPolar" class="ag-formula-box" style="color:#a5f3fc; margin-top:0.25rem;"></div>
+          <div id="targetInfo" class="ag-formula-box" style="color:#fbbf24; margin-top:0.35rem; font-size:0.84rem;"></div>
+        </div>
+
+        <div class="ag-card">
+          <h3>التحويلات الهندسية في $\mathbb{C}$</h3>
+          <div class="ag-action-grid">
+            <button class="ag-op-btn" data-op="rot90" type="button"><span data-katex="\times i"></span><small>دوران $+\frac{\pi}{2}$ [Q/▢]</small></button>
+            <button class="ag-op-btn" data-op="rot45" type="button"><span data-katex="\times e^{i\frac{\pi}{4}}"></span><small>دوران $+\frac{\pi}{4}$ [E/△]</small></button>
+            <button class="ag-op-btn" data-op="conj" type="button"><span data-katex="\bar{z}"></span><small>مرافق [C/◯]</small></button>
+            <button class="ag-op-btn" data-op="neg" type="button"><span data-katex="-z"></span><small>مقابل [X]</small></button>
+            <button class="ag-op-btn" data-op="scale2" type="button"><span data-katex="\times 2"></span><small>تحاكي $k=2$ [R1]</small></button>
+            <button class="ag-op-btn" data-op="scaleHalf" type="button"><span data-katex="\div 2"></span><small>تحاكي $k=\frac{1}{2}$ [L1]</small></button>
+            <button class="ag-op-btn" data-op="trR" type="button"><span data-katex="+1"></span><small>إزاحة [→/D]</small></button>
+            <button class="ag-op-btn" data-op="trL" type="button"><span data-katex="-1"></span><small>إزاحة [←/A]</small></button>
+            <button class="ag-op-btn" data-op="trU" type="button"><span data-katex="+i"></span><small>إزاحة [↑/W]</small></button>
+            <button class="ag-op-btn" data-op="trD" type="button"><span data-katex="-i"></span><small>إزاحة [↓/S]</small></button>
+          </div>
+          <button id="btnLock" class="ag-btn primary" type="button" style="width:100%; justify-content:center; margin-top:0.55rem; padding:0.52rem;">
+            <span class="gp-dot gp-cross">✕</span> قصف النقطة الهدف [Space]
+          </button>
+          <div style="font-size:0.72rem; color:#94a3b8; margin-top:0.35rem; text-align:center;">
+            اقترب من الهدف $z_T$ بأقل عدد تحويلات للحصول على مكافأة الكفاءة!
+          </div>
+        </div>
+
+        <div class="ag-card">
+          <h3>التقدم والمهمة</h3>
+          <div id="missionStats" class="ag-formula-box" style="font-size:0.8rem; color:#cbd5e1;"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="../../shared/vendor/katex/katex.min.js"></script>
+  <script src="../../shared/katex-kit.js"></script>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>خزنة الاحتمالات والتعداد — Probability Vault | Math Arcade</title>
+  <link rel="stylesheet" href="../../shared/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="../../shared/arcade-game.css" />
+  <style>
+    :root { --ag-accent: #fbbf24; --ag-accent-2: #10b981; }
+    .prob-quiz-bar {
+      position: absolute;
+      inset-inline: 0.75rem;
+      bottom: 0.7rem;
+      background: rgba(7, 12, 26, 0.94);
+      border: 1px solid rgba(251, 191, 36, 0.48);
+      border-radius: 14px;
+      padding: 0.65rem 0.85rem;
+      z-index: 15;
+    }
+    .prob-quiz-bar.hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="ag-shell">
+    <header class="ag-topbar">
+      <div class="ag-group">
+        <a href="../../index.html?from=game" class="ag-btn">▶ Hub</a>
+        <span class="ag-title-chip">🎲 خزنة الاحتمالات $B(n,p)$</span>
+        <button id="btnGalton" class="ag-btn active" type="button">لوحة غالتون $B(n,p)$</button>
+        <button id="btnQuiz" class="ag-btn" type="button">تحدّي السحب والاحتمال</button>
+      </div>
+      <div class="ag-group">
+        <span class="ag-stat">كرات: <span id="statBalls">0</span></span>
+        <span class="ag-stat">نقاط: <span id="statScore">0</span></span>
+        <button id="btnCodex" class="ag-btn" type="button"><span class="gp-dot gp-tri">△</span><span class="hide-sm">ملخص</span></button>
+        <button id="btnAudio" class="ag-btn" type="button">🔊</button>
+      </div>
+    </header>
+
+    <main class="ag-stage">
+      <div class="ag-canvas-wrap">
+        <canvas id="probCanvas"></canvas>
+        <div id="hudPrompt" class="ag-hud-pill" dir="auto"></div>
+        <div id="toast" class="ag-toast" dir="auto"></div>
+
+        <div id="quizBar" class="prob-quiz-bar hidden">
+          <div id="quizQ" style="font-size:0.88rem; font-weight:800; margin-bottom:0.45rem;"></div>
+          <div id="quizChoices" class="ag-quiz-choices"></div>
+        </div>
+
+        <div id="codexOverlay" class="ag-overlay hidden">
+          <div class="ag-modal">
+            <div class="ag-modal-head">
+              <h2>ملخص حساب الاحتمالات — 2BAC PC (الدرس 11)</h2>
+              <button id="btnCloseCodex" class="ag-btn" type="button">إغلاق ◯</button>
+            </div>
+            <div id="codexGrid" class="ag-codex-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="ag-side">
+        <div class="ag-card">
+          <h3>التوزيع الثنائي $X \sim B(n, p)$</h3>
+          <div class="ag-slider-row">
+            <div class="ag-slider-label"><span>عدد المحاولات $n$</span><span id="valN">8</span></div>
+            <input id="slN" type="range" min="4" max="12" step="1" value="8" />
+          </div>
+          <div class="ag-slider-row">
+            <div class="ag-slider-label"><span>احتمال النجاح $p$</span><span id="valP">0.50</span></div>
+            <input id="slP" type="range" min="0.15" max="0.85" step="0.05" value="0.5" />
+          </div>
+          <div id="binomStats" class="ag-formula-box" style="font-size:0.84rem; color:#fde68a;"></div>
+        </div>
+
+        <div class="ag-card">
+          <h3>إسقاط الكرات الفيزيائية</h3>
+          <div class="ag-action-grid">
+            <button id="btnDrop1" class="ag-op-btn" type="button"><span>+1 كرة</span><small>[Space / ✕]</small></button>
+            <button id="btnDrop20" class="ag-op-btn" type="button"><span>+25 كرة</span><small>موجة سريعة</small></button>
+            <button id="btnDrop100" class="ag-op-btn" type="button"><span>+100 كرة</span><small>قانون الأعداد الكبيرة</small></button>
+            <button id="btnReset" class="ag-op-btn" type="button"><span>تصفير</span><small>لوحة جديدة</small></button>
+          </div>
+        </div>
+
+        <div class="ag-card">
+          <h3>توقع المنوال (أكثر خانة امتلاءً)</h3>
+          <div style="font-size:0.78rem; color:#cbd5e1; margin-bottom:0.4rem;">انقر على رقم الخانة $k \in \{0,\dots,n\}$ ذات أعلى احتمال نظري:</div>
+          <div id="betGrid" style="display:flex; flex-wrap:wrap; gap:0.28rem;"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="../../shared/vendor/katex/katex.min.js"></script>
+  <script src="../../shared/katex-kit.js"></script>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

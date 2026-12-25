@@ -14,7 +14,7 @@
     "totalCyclesCompleted": 6,
     "lastCycleTimestamp": "2026-12-01T19:22:00Z",
     "lastCyclePhase": "Phase Omega: Repository Sync, Quality Gate Hardening & Hub Search Fix",
-    "totalGamesLive": 7,
+    "totalGamesLive": 13,
     "verificationStatus": "PASSED_100_PERCENT"
   },
   "liveGames": [
@@ -70,6 +70,54 @@
       "id": "functions-prism-quest",
       "slug": "functions-prism-quest",
       "title": "موشور دراسة الدوال f(x) — اتصال واشتقاق",
+      "category": "Calculus & Analysis",
+      "version": "1.0.0",
+      "status": "STABLE_PS5_OPTIMIZED"
+    },
+    {
+      "id": "complex-argand-duel",
+      "slug": "complex-argand-duel",
+      "title": "معركة المستوى العقدي ℂ — Argand Duel",
+      "category": "Complex Numbers",
+      "version": "1.0.0",
+      "status": "STABLE_PS5_OPTIMIZED"
+    },
+    {
+      "id": "ode-phase-drift",
+      "slug": "ode-phase-drift",
+      "title": "مسار المعادلات التفاضلية — ODE Phase Drift",
+      "category": "Calculus & Analysis",
+      "version": "1.0.0",
+      "status": "STABLE_PS5_OPTIMIZED"
+    },
+    {
+      "id": "space-geometry-3d",
+      "slug": "space-geometry-3d",
+      "title": "أوديسا الهندسة الفضائية 3D",
+      "category": "Geometry & 3D",
+      "version": "1.0.0",
+      "status": "STABLE_PS5_OPTIMIZED"
+    },
+    {
+      "id": "probability-vault",
+      "slug": "probability-vault",
+      "title": "خزنة الاحتمالات والتعداد B(n,p)",
+      "category": "Probability",
+      "version": "1.0.0",
+      "status": "STABLE_PS5_OPTIMIZED"
+    },
+    {
+      "id": "integral-slicer",
+      "slug": "integral-slicer",
+      "title": "قاطع التكامل والمساحات ∫",
+      "category": "Calculus & Analysis",
+      "version": "1.0.0",
+      "status": "STABLE_PS5_OPTIMIZED"
+    },
+    {
+      "id": "limits-surge",
+      "slug": "limits-surge",
+      "title": "اندفاع النهايات والاتصال (0/0 · ∞−∞)",
       "category": "Calculus & Analysis",
       "version": "1.0.0",
       "status": "STABLE_PS5_OPTIMIZED"

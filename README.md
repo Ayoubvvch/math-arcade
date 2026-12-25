@@ -44,6 +44,12 @@ math-arcade/
 │   ├── exponential-duel/         # Math vs Math exponential vs linear physics duel
 │   ├── suites-adventure/         # 2BAC PC Suites Numériques (39–50) Mario-style quest
 │   ├── functions-prism-quest/    # Étude des fonctions (1–38) 7-color prism platformer
+│   ├── complex-argand-duel/      # Ch. 5 & 7: الأعداد العقدية — Argand plane transformation arena
+│   ├── ode-phase-drift/          # Ch. 9: المعادلات التفاضلية — Slope field & Order 1/2 pilot
+│   ├── space-geometry-3d/        # Ch. 10: الهندسة الفضائية — Pure-math 3D sphere/plane/cross-product
+│   ├── probability-vault/        # Ch. 11: حساب الاحتمالات — Kinetic Galton B(n,p) & combinatorics
+│   ├── integral-slicer/          # Ch. 8: التكامل والأصليات — Riemann slicer, signed area & ALPES
+│   ├── limits-surge/             # Ch. 1: النهايات والاتصال — js13k indeterminate-form breaker
 │   └── README.md                 # Game development standard specification
 ├── evolution/                    # Autonomous state, roadmap, sprint & verify.sh quality gate
 └── .github/workflows/

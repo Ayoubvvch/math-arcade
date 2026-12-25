@@ -236,6 +236,107 @@ function getGameArtworkSVG(game) {
     `;
   }
 
+  if (game.id === 'complex-argand-duel') {
+    return `
+      <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="320" height="200" fill="#040814" />
+        <line x1="28" y1="100" x2="292" y2="100" stroke="#94a3b8" stroke-opacity="0.35" stroke-width="1.4" />
+        <line x1="160" y1="18" x2="160" y2="178" stroke="#94a3b8" stroke-opacity="0.35" stroke-width="1.4" />
+        <circle cx="160" cy="100" r="56" fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="2" />
+        <circle cx="160" cy="100" r="32" fill="none" stroke="#c084fc" stroke-opacity="0.28" stroke-dasharray="4 4" stroke-width="1.4" />
+        <line x1="160" y1="100" x2="200" y2="60" stroke="#38bdf8" stroke-width="3" />
+        <line x1="160" y1="100" x2="120" y2="60" stroke="#c084fc" stroke-dasharray="4 3" stroke-width="2" />
+        <circle cx="200" cy="60" r="7" fill="#38bdf8" />
+        <circle cx="120" cy="60" r="6" fill="#fde047" />
+        <path d="M188 72 A 38 38 0 0 0 132 72" fill="none" stroke="#fde047" stroke-width="1.8" />
+        <text x="160" y="186" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11.5">z = r·e^(iθ) • ×i • z̄ • Δ &lt; 0</text>
+      </svg>
+    `;
+  }
+
+  if (game.id === 'ode-phase-drift') {
+    return `
+      <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="320" height="200" fill="#070514" />
+        <g stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1.5">
+          <line x1="36" y1="60" x2="52" y2="50" /><line x1="86" y1="60" x2="102" y2="52" /><line x1="136" y1="60" x2="152" y2="54" />
+          <line x1="186" y1="60" x2="202" y2="56" /><line x1="236" y1="60" x2="252" y2="58" /><line x1="36" y1="128" x2="52" y2="112" />
+          <line x1="86" y1="128" x2="102" y2="118" /><line x1="136" y1="128" x2="152" y2="122" /><line x1="186" y1="128" x2="202" y2="126" />
+        </g>
+        <path d="M24 142 C 74 28, 128 158, 178 68 C 218 42, 248 118, 294 86" fill="none" stroke="#f472b6" stroke-width="3.2" />
+        <circle cx="80" cy="84" r="9" fill="none" stroke="#fde047" stroke-width="2.2" />
+        <circle cx="178" cy="68" r="9" fill="none" stroke="#34d399" stroke-width="2.2" />
+        <circle cx="258" cy="96" r="9" fill="none" stroke="#fde047" stroke-width="2.2" />
+        <text x="160" y="185" text-anchor="middle" fill="#f9a8d4" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11.5">y' = ay+b • y''+ay'+by = 0</text>
+      </svg>
+    `;
+  }
+
+  if (game.id === 'space-geometry-3d') {
+    return `
+      <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="320" height="200" fill="#09071a" />
+        <polygon points="62,130 160,152 258,120 160,98" fill="#22d3ee" fill-opacity="0.16" stroke="#22d3ee" stroke-width="1.6" />
+        <circle cx="160" cy="92" r="48" fill="none" stroke="#a78bfa" stroke-width="2" />
+        <ellipse cx="160" cy="92" rx="48" ry="18" fill="none" stroke="#a78bfa" stroke-opacity="0.65" stroke-width="1.5" />
+        <ellipse cx="160" cy="118" rx="34" ry="12" fill="none" stroke="#fde047" stroke-width="2.6" />
+        <line x1="160" y1="92" x2="160" y2="30" stroke="#34d399" stroke-width="2.8" />
+        <line x1="160" y1="92" x2="220" y2="110" stroke="#fb7185" stroke-width="2.4" />
+        <text x="160" y="185" text-anchor="middle" fill="#ddd6fe" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11.5">u⃗∧v⃗ • d(Ω,P) vs R • (S)∩(P)</text>
+      </svg>
+    `;
+  }
+
+  if (game.id === 'probability-vault') {
+    return `
+      <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="320" height="200" fill="#0b0904" />
+        <g fill="#94a3b8" fill-opacity="0.65">
+          <circle cx="160" cy="34" r="3" /><circle cx="144" cy="52" r="3" /><circle cx="176" cy="52" r="3" />
+          <circle cx="128" cy="70" r="3" /><circle cx="160" cy="70" r="3" /><circle cx="192" cy="70" r="3" />
+        </g>
+        <g fill="#fbbf24" fill-opacity="0.78">
+          <rect x="64" y="148" width="22" height="16" rx="2" /><rect x="92" y="130" width="22" height="34" rx="2" />
+          <rect x="120" y="102" width="22" height="62" rx="2" /><rect x="148" y="88" width="22" height="76" rx="2" />
+          <rect x="176" y="106" width="22" height="58" rx="2" /><rect x="204" y="132" width="22" height="32" rx="2" />
+          <rect x="232" y="150" width="22" height="14" rx="2" />
+        </g>
+        <path d="M58 162 Q 160 56, 262 162" fill="none" stroke="#34d399" stroke-width="2.6" />
+        <text x="160" y="185" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11.5">B(n,p) • Cₙᵖ · Aₙᵖ • Pₐ(B)</text>
+      </svg>
+    `;
+  }
+
+  if (game.id === 'integral-slicer') {
+    return `
+      <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="320" height="200" fill="#04100d" />
+        <line x1="30" y1="146" x2="290" y2="146" stroke="#cbd5e1" stroke-opacity="0.45" stroke-width="1.6" />
+        <rect x="68" y="122" width="28" height="24" fill="#10b981" fill-opacity="0.45" stroke="#34d399" />
+        <rect x="98" y="98" width="28" height="48" fill="#10b981" fill-opacity="0.45" stroke="#34d399" />
+        <rect x="128" y="76" width="28" height="70" fill="#10b981" fill-opacity="0.45" stroke="#34d399" />
+        <rect x="158" y="64" width="28" height="82" fill="#10b981" fill-opacity="0.45" stroke="#34d399" />
+        <rect x="188" y="78" width="28" height="68" fill="#10b981" fill-opacity="0.45" stroke="#34d399" />
+        <rect x="218" y="106" width="28" height="40" fill="#10b981" fill-opacity="0.45" stroke="#34d399" />
+        <path d="M40 144 Q 160 22, 280 144" fill="none" stroke="#38bdf8" stroke-width="3" />
+        <text x="160" y="185" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11.5">∫ₐᵇ f(x)dx • ALPES • Riemann</text>
+      </svg>
+    `;
+  }
+
+  if (game.id === 'limits-surge') {
+    return `
+      <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="320" height="200" fill="#0d040b" />
+        <rect x="44" y="22" width="232" height="146" fill="none" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="1.5" />
+        <rect x="86" y="48" width="148" height="94" fill="none" stroke="#38bdf8" stroke-opacity="0.52" stroke-width="1.8" />
+        <rect x="116" y="66" width="88" height="58" rx="8" fill="#1e1b4b" fill-opacity="0.88" stroke="#fb7185" stroke-width="2.4" />
+        <text x="160" y="102" text-anchor="middle" fill="#fda4af" font-family="JetBrains Mono, monospace" font-weight="900" font-size="22">0 / 0</text>
+        <text x="160" y="185" text-anchor="middle" fill="#fda4af" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11.5">lim • 0/0 • ∞−∞ • TVI</text>
+      </svg>
+    `;
+  }
+
   return `
     <svg class="tile-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <rect width="320" height="200" fill="#070c18" />
@@ -304,6 +405,7 @@ class ArcadeConsoleHub {
     this.searchModal = document.getElementById('search-modal');
     this.gameModal = document.getElementById('game-modal');
     this.guideModal = document.getElementById('guide-modal');
+    this.mapModal = document.getElementById('map-modal');
     this.searchInput = document.getElementById('search-input');
 
     this.controllerPill = document.getElementById('controller-pill');
@@ -421,6 +523,24 @@ class ArcadeConsoleHub {
       this.openSearchModal();
     });
 
+    document.getElementById('btn-2bac-map')?.addEventListener('click', () => {
+      sound.playClick();
+      this.openMapModal();
+    });
+
+    document.getElementById('btn-random-game')?.addEventListener('click', () => {
+      if (this.games.length === 0) return;
+      const pick = Math.floor(Math.random() * this.games.length);
+      this.activeCategory = 'All';
+      this.searchQuery = '';
+      this.renderCategories();
+      this.applyFilters();
+      this.selectGame(pick);
+      this.launchSelectedGame();
+    });
+
+    document.getElementById('btn-close-map-modal')?.addEventListener('click', () => this.closeModals());
+
     document.getElementById('btn-add-game-guide')?.addEventListener('click', () => {
       sound.playClick();
       this.openGuideModal();
@@ -473,7 +593,7 @@ class ArcadeConsoleHub {
     document.getElementById('btn-close-guide-modal')?.addEventListener('click', () => this.closeModals());
     document.getElementById('btn-guide-done')?.addEventListener('click', () => this.closeModals());
 
-    [this.searchModal, this.gameModal, this.guideModal].forEach((overlay) => {
+    [this.searchModal, this.gameModal, this.guideModal, this.mapModal].forEach((overlay) => {
       overlay?.addEventListener('click', (e) => {
         if (e.target === overlay) this.closeModals();
       });
@@ -531,6 +651,16 @@ class ArcadeConsoleHub {
 
       if (e.key === 'g' || e.key === 'G') {
         this.openGuideModal();
+        return;
+      }
+
+      if (e.key === 'c' || e.key === 'C') {
+        this.openMapModal();
+        return;
+      }
+
+      if (e.key === 'r' || e.key === 'R') {
+        document.getElementById('btn-random-game')?.click();
         return;
       }
 
@@ -707,6 +837,7 @@ class ArcadeConsoleHub {
     if (this.searchModal?.classList.contains('active')) return this.searchModal;
     if (this.gameModal?.classList.contains('active')) return this.gameModal;
     if (this.guideModal?.classList.contains('active')) return this.guideModal;
+    if (this.mapModal?.classList.contains('active')) return this.mapModal;
     return null;
   }
 
@@ -1181,8 +1312,58 @@ class ArcadeConsoleHub {
     this.updateZoneUI();
   }
 
+  openMapModal() {
+    this.closeModals(true);
+    const grid = document.getElementById('curriculum-grid');
+    const overallEl = document.getElementById('map-overall-pct');
+    let mastery = {};
+    try { mastery = JSON.parse(localStorage.getItem('math_arcade_mastery_v1') || '{}'); } catch {}
+
+    const CHAPTERS = [
+      { n: 1, title: 'النهايات والاتصال', weight: 'التحليل', gameId: 'limits-surge', accent: '#fb7185' },
+      { n: 2, title: 'الاشتقاق ودراسة الدوال', weight: 'التحليل', gameId: 'functions-prism-quest', accent: '#ff304f' },
+      { n: 3, title: 'المتتاليات العددية', weight: 'التحليل', gameId: 'sequence-strider', accent: '#22d3ee' },
+      { n: 4, title: 'الدوال اللوغاريتمية ln', weight: 'التحليل', gameId: 'ln-e-integral-quest', accent: '#10b981' },
+      { n: 5, title: 'الأعداد العقدية — الجزء 1', weight: 'العقدية', gameId: 'complex-argand-duel', accent: '#38bdf8' },
+      { n: 6, title: 'الدوال الأسية exp', weight: 'التحليل', gameId: 'exponential-duel', accent: '#c084fc' },
+      { n: 7, title: 'الأعداد العقدية — الجزء 2', weight: 'العقدية', gameId: 'complex-argand-duel', accent: '#38bdf8' },
+      { n: 8, title: 'الدوال الأصلية والتكامل ∫', weight: 'التحليل', gameId: 'integral-slicer', accent: '#10b981' },
+      { n: 9, title: 'المعادلات التفاضلية', weight: 'التحليل', gameId: 'ode-phase-drift', accent: '#f472b6' },
+      { n: 10, title: 'الهندسة الفضائية 3D', weight: 'الفضاء 3D', gameId: 'space-geometry-3d', accent: '#a78bfa' },
+      { n: 11, title: 'حساب الاحتمالات', weight: 'الاحتمالات', gameId: 'probability-vault', accent: '#fbbf24' }
+    ];
+
+    if (grid) {
+      grid.innerHTML = '';
+      let sumPct = 0;
+      CHAPTERS.forEach((ch) => {
+        const g = this.games.find((x) => x.id === ch.gameId);
+        const pct = Math.min(100, Number(mastery[ch.gameId]?.masteryPct || 0));
+        sumPct += pct;
+        const a = document.createElement('a');
+        a.className = 'curr-card';
+        a.href = g ? g.path : '#';
+        a.style.setProperty('--c-accent', ch.accent);
+        a.innerHTML = `
+          <div class="curr-top"><span>الدرس ${ch.n} • ${ch.weight}</span><span>${pct}%</span></div>
+          <div class="curr-title">${ch.title}</div>
+          <div class="curr-game-tag">${g ? g.title : ch.gameId}</div>
+          <div class="curr-prog-track"><div class="curr-prog-fill" style="width:${pct}%"></div></div>
+        `;
+        grid.appendChild(a);
+      });
+      if (overallEl) overallEl.textContent = `التقدم العام: ${Math.round(sumPct / CHAPTERS.length)}%`;
+    }
+
+    this.mapModal?.classList.add('active');
+    this.mapModal?.setAttribute('aria-hidden', 'false');
+    this.navZone = 'modal';
+    this.modalFocusIndex = 0;
+    this.updateZoneUI();
+  }
+
   closeModals(silent = false) {
-    [this.searchModal, this.gameModal, this.guideModal].forEach((m) => {
+    [this.searchModal, this.gameModal, this.guideModal, this.mapModal].forEach((m) => {
       m?.classList.remove('active');
       m?.setAttribute('aria-hidden', 'true');
     });

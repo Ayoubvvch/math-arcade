@@ -214,5 +214,174 @@
     "accentColor": "#ff304f",
     "status": "ready",
     "featured": true
+  },
+  {
+    "id": "complex-argand-duel",
+    "title": "معركة المستوى العقدي ℂ — Argand Duel",
+    "slug": "complex-argand-duel",
+    "category": "Complex Numbers",
+    "difficulty": "Intermediate → 2BAC",
+    "difficultyLevel": 4,
+    "version": "1.0.0",
+    "description": "حلبة متجهية بأسلوب js13kGames داخل مستوى أرغاند $(\\mathbb{C}; O, \\vec{u}, \\vec{v})$: استعمل الدوران $e^{i\\theta}$، التحاكي $k$، المرافق $\\bar{z}$، والإزاحة $+b$ لقصف الأهداف، وخُض تحدّي الوطني العقدي (الدرسان 5 و 7) بعرض KaTeX كامل!",
+    "mathConcepts": [
+      "الشكل الجبري والمثلثي والأسي $z = re^{i\\theta}$ والمعيار والعمدة",
+      "حلول المعادلات من الدرجة الثانية عندما $\\Delta < 0$",
+      "التحويلات الهندسية: الإزاحة، التحاكي، والدوران $z'-\\omega=e^{i\\theta}(z-\\omega)$",
+      "طبيعة المثلثات والاستقامية والتعامد عبر $\\frac{c-a}{b-a}$"
+    ],
+    "controls": [
+      "Arrows / WASD / D-Pad: إزاحة ($\\pm 1, \\pm i$)",
+      "Q / ▢: دوران $+\\frac{\\pi}{2}$ ($\\times i$)",
+      "E / △: دوران $+\\frac{\\pi}{4}$ ($\\times e^{i\\pi/4}$)",
+      "C / ◯: مرافق $\\bar{z}$ · X: مقابل $-z$",
+      "R1 / L1: تحاكي $\\times 2$ / $\\div 2$",
+      "Space / ✕: قصف النقطة الهدف"
+    ],
+    "path": "games/complex-argand-duel/index.html",
+    "badge": "الأعداد العقدية",
+    "icon": "ℂ",
+    "accentColor": "#38bdf8",
+    "status": "ready",
+    "featured": true
+  },
+  {
+    "id": "ode-phase-drift",
+    "title": "مسار المعادلات التفاضلية — ODE Phase Drift",
+    "slug": "ode-phase-drift",
+    "category": "Calculus & Analysis",
+    "difficulty": "Intermediate → 2BAC",
+    "difficultyLevel": 4,
+    "version": "1.0.0",
+    "description": "محاكاة تفاعلية لحقل المماسات والمعادلات التفاضلية (الدرس 9): وجّه المنحنى التحليلي للرتبة 1 ($y'=ay+b$) والرتبة 2 ($y''+ay'+by=0$) عبر البوابات وتابع المعادلة المميزة والمميز $\\Delta$ لحظياً!",
+    "mathConcepts": [
+      "الرتبة الأولى $y'=ay+b$ ونقطة التوازن $y_{eq}=-\\frac{b}{a}$",
+      "الرتبة الثانية $y''+ay'+by=0$ والمعادلة المميزة $r^2+ar+b=0$",
+      "الحالات الثلاث: $\\Delta>0$ (أسي)، $\\Delta=0$ (تخامد حرج)، $\\Delta<0$ (تذبذب)"
+    ],
+    "controls": [
+      "Sliders / Left Stick: ضبط $a, b, y(0), y'(0)$",
+      "Space / ✕: إطلاق المسبار عبر البوابات",
+      "△ / H: فتح ملخص المعادلات التفاضلية",
+      "Buttons: التبديل بين الرتبة 1، الرتبة 2، والمختبر الحر"
+    ],
+    "path": "games/ode-phase-drift/index.html",
+    "badge": "الدرس 9",
+    "icon": "y''",
+    "accentColor": "#f472b6",
+    "status": "ready",
+    "featured": true
+  },
+  {
+    "id": "space-geometry-3d",
+    "title": "أوديسا الهندسة الفضائية 3D",
+    "slug": "space-geometry-3d",
+    "category": "Geometry & 3D",
+    "difficulty": "Intermediate → 2BAC",
+    "difficultyLevel": 4,
+    "version": "1.0.0",
+    "description": "محرك ثلاثي الأبعاد نقي بدون مكتبات خارجية (Canvas 2D) لدرس الهندسة الفضائية (الدرس 10): دوّر المعلم $(O; \\vec{i}, \\vec{j}, \\vec{k})$، اختبر تقاطع الفلكة والمستوى $d(\\Omega,P)$ مقابل $R$، واستكشف الجداء المتجهي $\\vec{u}\\wedge\\vec{v}$!",
+    "mathConcepts": [
+      "الجداء السلمي والتعامد $\\vec{u}\\cdot\\vec{v}=0$",
+      "معادلة المستوى والمتجهة المنظمية $\\vec{n}(a,b,c)$",
+      "تقاطع الفلكة والمستوى: مماس، دائرة $r=\\sqrt{R^2-d^2}$، أو فارغ",
+      "الجداء المتجهي $\\vec{u}\\wedge\\vec{v}$ ومساحة المثلث"
+    ],
+    "controls": [
+      "Mouse Drag / Touch / Right Stick: تدوير الفضاء ثلاثي الأبعاد",
+      "Sliders: ضبط شعاع الفلكة $R$ وارتفاع المستوى $h$",
+      "△ / H: ملخص الهندسة الفضائية",
+      "Quiz Tab: تحدّي الوطني في الهندسة الفضائية"
+    ],
+    "path": "games/space-geometry-3d/index.html",
+    "badge": "الدرس 10",
+    "icon": "∧",
+    "accentColor": "#a78bfa",
+    "status": "ready",
+    "featured": true
+  },
+  {
+    "id": "probability-vault",
+    "title": "خزنة الاحتمالات والتعداد B(n,p)",
+    "slug": "probability-vault",
+    "category": "Probability",
+    "difficulty": "Beginner → 2BAC",
+    "difficultyLevel": 3,
+    "version": "1.0.0",
+    "description": "لوحة غالتون فيزيائية حية للقانون الثنائي $B(n,p)$ مع مقارنة فورية بالمنحنى النظري وأمل $E(X)=np$ ومغايرة $V(X)=np(1-p)$، بالإضافة إلى تحدّيات السحب ($C_n^p, A_n^p, n^p$) والاحتمال الشرطي والاستقلالية!",
+    "mathConcepts": [
+      "السحب الآني $C_n^p$، بدون إحلال $A_n^p$، وبإحلال $n^p$",
+      "الاحتمال الشرطي $P_A(B)$ والاستقلالية",
+      "المتغير العشوائي المتقطع: $E(X), V(X), \\sigma(X)$",
+      "القانون الثنائي $X \\sim B(n, p)$ وقانون الأعداد الكبيرة"
+    ],
+    "controls": [
+      "Space / ✕: إسقاط كرة فيزيائية واحدة",
+      "▢: إسقاط موجة 25 كرة",
+      "Sliders: تعديل عدد المحاولات $n$ واحتمال النجاح $p$",
+      "△ / H: ملخص حساب الاحتمالات"
+    ],
+    "path": "games/probability-vault/index.html",
+    "badge": "الدرس 11",
+    "icon": "P",
+    "accentColor": "#fbbf24",
+    "status": "ready",
+    "featured": true
+  },
+  {
+    "id": "integral-slicer",
+    "title": "قاطع التكامل والمساحات ∫",
+    "slug": "integral-slicer",
+    "category": "Calculus & Analysis",
+    "difficulty": "Intermediate → 2BAC",
+    "difficultyLevel": 3,
+    "version": "1.0.0",
+    "description": "قطّع المنحنيات إلى مستطيلات ريمان وراقب تناقص الخطأ $|S_n-I|\\to 0$! قارن بين التكامل الجبري $\\int_a^b f$ والمساحة الهندسية $\\int_a^b |f|$، واستعرض القيمة المتوسطة $\\mu$ وحجم الدوران مع تحدّي الدوال الأصلية وأولوية ALPES!",
+    "mathConcepts": [
+      "مجاميع ريمان وتقاربها من القيمة المضبوطة للتكامل",
+      "الإشارة وعلاقة شال والمساحة الهندسية $\\int_a^b |f(x)|\\,dx$",
+      "الدوال الأصلية الاعتيادية والمكاملة بالأجزاء (ALPES)",
+      "القيمة المتوسطة $\\mu$ وحجم مجسم الدوران $V=\\pi\\int_a^b f^2$"
+    ],
+    "controls": [
+      "Space / ✕: مضاعفة عدد الشرائح $\\times 2$",
+      "Slider: ضبط عدد المستطيلات $n \\in [1, 64]$",
+      "Checkbox: التبديل إلى المساحة الهندسية $|f(x)|$",
+      "△ / H: ملخص التكامل والأصليات"
+    ],
+    "path": "games/integral-slicer/index.html",
+    "badge": "الدرس 8",
+    "icon": "∫ₐᵇ",
+    "accentColor": "#10b981",
+    "status": "ready",
+    "featured": true
+  },
+  {
+    "id": "limits-surge",
+    "title": "اندفاع النهايات والاتصال (0/0 · ∞−∞)",
+    "slug": "limits-surge",
+    "category": "Calculus & Analysis",
+    "difficulty": "Beginner → 2BAC",
+    "difficultyLevel": 2,
+    "version": "1.0.0",
+    "description": "لعبة ردود فعل سريعة داخل نفق سيبراني بأسلوب js13kGames! تندفع نحوك الأشكال غير المحددة ($\\frac{0}{0}, \\frac{\\infty}{\\infty}, \\infty-\\infty$) — حطّمها فوراً بالأداة الجبرية الصحيحة: التعميل، المرافق، الأعلى درجة، أو النهاية الاعتيادية!",
+    "mathConcepts": [
+      "إزالة الشكل غير المحدد بالتعميل وقسمة هورنر",
+      "الضرب في المرافق من الرتبة الثانية والثالثة",
+      "الحد الأعلى درجة ومبرهنة التأطير والمقارنة",
+      "النهايات الاعتيادية المثلثية و $\\ln$ و $e^x$"
+    ],
+    "controls": [
+      "1 / ✕: التعميل / هورنر ($\\frac{0}{0}$)",
+      "2 / ▢: المرافق ($\\sqrt{a}-\\sqrt{b}$)",
+      "3 / ◯: الأعلى درجة / المقارنة ($\\frac{\\infty}{\\infty}$)",
+      "4 / △: النهايات الاعتيادية ($\\sin, \\ln, e^x$)"
+    ],
+    "path": "games/limits-surge/index.html",
+    "badge": "الدرس 1",
+    "icon": "lim",
+    "accentColor": "#fb7185",
+    "status": "ready",
+    "featured": true
   }
 ]
